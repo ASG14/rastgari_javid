@@ -341,7 +341,6 @@ class _MainNavigationState extends State<MainNavigation> {
       ProfileScreen(
         user: _user,
         authRepository: widget.authRepository,
-        onEditProfile: _openEditProfile,
         refreshVersion: _profileRefreshVersion,
       ),
     ];

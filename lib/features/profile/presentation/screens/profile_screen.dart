@@ -18,13 +18,11 @@ class ProfileScreen extends StatefulWidget {
     super.key,
     required this.user,
     required this.authRepository,
-    required this.onEditProfile,
     this.refreshVersion = 0,
   });
 
   final AuthUser user;
   final AuthRepository authRepository;
-  final VoidCallback onEditProfile;
   final int refreshVersion;
 
   @override
@@ -365,28 +363,11 @@ class _ProfileScreenState extends State<ProfileScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CircleAvatar(
-                radius: 36,
-                backgroundColor: colors.primaryContainer,
-                foregroundColor: colors.onPrimaryContainer,
-                child: const Icon(Icons.person_rounded, size: 38),
-              ),
-              const Spacer(),
-              OutlinedButton(
-                onPressed: widget.onEditProfile,
-                style: OutlinedButton.styleFrom(
-                  shape: const StadiumBorder(),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 11,
-                  ),
-                ),
-                child: const Text('ویرایش پروفایل'),
-              ),
-            ],
+          CircleAvatar(
+            radius: 36,
+            backgroundColor: colors.primaryContainer,
+            foregroundColor: colors.onPrimaryContainer,
+            child: const Icon(Icons.person_rounded, size: 38),
           ),
           const SizedBox(height: 14),
           Text(
