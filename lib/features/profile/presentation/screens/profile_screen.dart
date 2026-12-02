@@ -12,6 +12,7 @@ import '../../data/profile_repository.dart';
 import '../widgets/profile_stats.dart';
 import '../widgets/profile_tabs.dart';
 import 'user_connections_screen.dart';
+import '../widgets/profile_header.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
@@ -352,101 +353,28 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   Widget _buildProfileHeader(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
     final bio = widget.user.bio?.trim();
-    final hasBio = bio != null && bio.isNotEmpty;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CircleAvatar(
-            radius: 36,
-            backgroundColor: colors.primaryContainer,
-            foregroundColor: colors.onPrimaryContainer,
-            child: const Icon(Icons.person_rounded, size: 38),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            widget.user.displayName,
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            '@${widget.user.username}',
-            textDirection: TextDirection.ltr,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 10),
-          _buildPrivacyStatus(context),
-          const SizedBox(height: 12),
-          Text(
-            hasBio ? bio : 'هنوز بیوگرافی‌ای برای پروفایل نوشته نشده است.',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              height: 1.8,
-              color: hasBio ? colors.onSurface : colors.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 20),
-          ProfileStats(
-            postsCount: _postsCount,
-            followersCount: _followersCount,
-            followingCount: _followingCount,
-            memorialProfilesCount: _memorialProfilesCount,
-            isLoading: _isLoadingProfileData,
-            error: _profileDataError,
-            onRetry: _loadProfileData,
-            onFollowersTap: () {
-              _openConnections(UserConnectionsType.followers);
-            },
-            onFollowingTap: () {
-              _openConnections(UserConnectionsType.following);
-            },
-          ),
-          const SizedBox(height: 18),
-          Divider(
-            height: 1,
-            color: colors.outlineVariant.withValues(alpha: 0.7),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPrivacyStatus(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final isPrivate = widget.user.isPrivate;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            isPrivate ? Icons.lock_outline_rounded : Icons.public_rounded,
-            size: 15,
-            color: colors.onSurfaceVariant,
-          ),
-          const SizedBox(width: 5),
-          Text(
-            isPrivate ? 'حساب خصوصی' : 'حساب عمومی',
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
+    return ProfileHeader(
+      displayName: widget.user.displayName,
+      username: widget.user.username,
+      isPrivate: widget.user.isPrivate,
+      bio: bio,
+      emptyBioMessage: 'هنوز بیوگرافی‌ای برای پروفایل نوشته نشده است.',
+      stats: ProfileStats(
+        postsCount: _postsCount,
+        followersCount: _followersCount,
+        followingCount: _followingCount,
+        memorialProfilesCount: _memorialProfilesCount,
+        isLoading: _isLoadingProfileData,
+        error: _profileDataError,
+        onRetry: _loadProfileData,
+        onFollowersTap: () {
+          _openConnections(UserConnectionsType.followers);
+        },
+        onFollowingTap: () {
+          _openConnections(UserConnectionsType.following);
+        },
       ),
     );
   }

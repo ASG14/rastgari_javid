@@ -12,6 +12,7 @@ import '../../data/user_profile_repository.dart';
 import '../widgets/profile_stats.dart';
 import '../widgets/profile_tabs.dart';
 import 'user_connections_screen.dart';
+import '../widgets/profile_header.dart';
 
 class UserProfileScreen extends StatefulWidget {
   const UserProfileScreen({
@@ -570,6 +571,7 @@ class _UserProfileScreenState extends State<UserProfileScreen>
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
+    // کنترل دسترسی باید پیش از ساخت فهرست پست‌ها انجام شود.
     if (!_canViewPosts) {
       return _buildLockedContent();
     }
@@ -584,102 +586,132 @@ class _UserProfileScreenState extends State<UserProfileScreen>
     }
 
     if (_postsError != null && _posts.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 28),
-        child: Column(
-          children: [
-            const Icon(Icons.cloud_off_outlined, size: 42),
-            const SizedBox(height: 10),
-            const Text('دریافت نوشته‌ها ناموفق بود.'),
-            const SizedBox(height: 12),
-            Text(
-              _postsError!,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
+      return Center(
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.cloud_off_outlined, size: 42),
+              const SizedBox(height: 10),
+              const Text('دریافت نوشته‌ها ناموفق بود.'),
+              const SizedBox(height: 12),
+              Text(
+                _postsError!,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: _loadPosts,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('تلاش مجدد'),
-            ),
-          ],
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _loadPosts,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('تلاش مجدد'),
+              ),
+            ],
+          ),
         ),
       );
     }
 
     if (_posts.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 38),
-        child: Column(
-          children: [
-            Icon(
-              Icons.article_outlined,
-              size: 44,
-              color: colors.onSurfaceVariant,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'هنوز نوشته‌ای منتشر نشده است',
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.article_outlined,
+                size: 44,
+                color: colors.onSurfaceVariant,
               ),
-            ),
-          ],
+              const SizedBox(height: 10),
+              Text(
+                'هنوز نوشته‌ای منتشر نشده است',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final post in _posts)
-          PostCard(
-            key: ValueKey(post.id),
-            post: post,
-            authRepository: widget.authRepository,
-            onAuthorTap: () => _openAuthorProfile(post),
-          ),
-        if (_postsError != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Text(
-              'دریافت نوشته‌های بعدی ناموفق بود: $_postsError',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(color: colors.error),
-            ),
-          ),
-        if (_hasMore || _isLoadingMore)
-          Padding(
+    final hasFooter = _hasMore || _isLoadingMore || _postsError != null;
+
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (notification.metrics.axis == Axis.vertical &&
+            notification.metrics.extentAfter < 350 &&
+            _hasMore &&
+            !_isLoadingMore &&
+            !_isLoadingPosts) {
+          _loadMorePosts();
+        }
+
+        return false;
+      },
+      child: ListView.builder(
+        key: const PageStorageKey<String>('user-profile-posts'),
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+        physics: const AlwaysScrollableScrollPhysics(),
+        itemCount: _posts.length + (hasFooter ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index < _posts.length) {
+            final post = _posts[index];
+
+            return PostCard(
+              key: ValueKey(post.id),
+              post: post,
+              authRepository: widget.authRepository,
+              onAuthorTap: () => _openAuthorProfile(post),
+            );
+          }
+
+          if (_isLoadingMore) {
+            return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 20),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+
+          if (_postsError != null) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Column(
+                children: [
+                  Text(
+                    'دریافت نوشته‌های بعدی ناموفق بود.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.error,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: _loadMorePosts,
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('تلاش دوباره'),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          return Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Center(
               child: OutlinedButton(
-                onPressed: _isLoadingMore ? null : _loadMorePosts,
-                child: _isLoadingMore
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('بارگذاری نوشته‌های بیشتر'),
+                onPressed: _loadMorePosts,
+                child: const Text('بارگذاری نوشته‌های بیشتر'),
               ),
             ),
-          )
-        else
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Center(
-              child: Text(
-                'به پایان نوشته‌ها رسیدید',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ),
-      ],
+          );
+        },
+      ),
     );
   }
 
@@ -769,78 +801,14 @@ class _UserProfileScreenState extends State<UserProfileScreen>
   }
 
   Widget _buildProfileHeader() {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    final username = _profile?['username']?.toString() ?? '';
-    final bio = _profile?['bio']?.toString().trim() ?? '';
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            CircleAvatar(
-              radius: 39,
-              backgroundColor: colors.primaryContainer,
-              foregroundColor: colors.onPrimaryContainer,
-              child: const Icon(Icons.person_rounded, size: 42),
-            ),
-            const SizedBox(width: 15),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _profileDisplayName,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    '@$username',
-                    textDirection: TextDirection.ltr,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        _isPrivate
-                            ? Icons.lock_outline_rounded
-                            : Icons.public_rounded,
-                        size: 15,
-                        color: colors.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        _isPrivate ? 'حساب خصوصی' : 'حساب عمومی',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        if (bio.isNotEmpty) ...[
-          const SizedBox(height: 18),
-          Text(bio, style: theme.textTheme.bodyMedium?.copyWith(height: 1.9)),
-        ],
-        const SizedBox(height: 22),
-        _buildStats(),
-        if (!_isOwnProfile) ...[
-          const SizedBox(height: 22),
-          _buildRelationshipButton(),
-        ],
-      ],
+    return ProfileHeader(
+      displayName: _profileDisplayName,
+      username: _profile?['username']?.toString() ?? '',
+      isPrivate: _isPrivate,
+      bio: _profile?['bio']?.toString(),
+      stats: _buildStats(),
+      action: _isOwnProfile ? null : _buildRelationshipButton(),
+      padding: EdgeInsets.zero,
     );
   }
 
