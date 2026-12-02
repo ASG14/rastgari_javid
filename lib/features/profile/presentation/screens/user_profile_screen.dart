@@ -29,7 +29,7 @@ class UserProfileScreen extends StatefulWidget {
 }
 
 class _UserProfileScreenState extends State<UserProfileScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   final UserProfileRepository _repository = UserProfileRepository();
   final ProfileRepository _profileRepository = ProfileRepository();
   final PostsRepository _postsRepository = PostsRepository();
