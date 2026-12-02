@@ -17,9 +17,14 @@ class NotificationsScreen extends StatefulWidget {
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
   List<NotificationItem> _notifications = [];
+
   bool _isLoading = true;
   String? _errorMessage;
+
   _NotificationFilter _selectedFilter = _NotificationFilter.all;
+
+  final Set<String> _processingFollowRequests = {};
+  final Map<String, String> _followRequestResults = {};
 
   @override
   void initState() {
@@ -28,6 +33,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _loadNotifications() async {
+    if (!mounted) return;
+
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -35,6 +42,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
     try {
       final result = await widget.repository.getNotifications();
+
       final notifications = result.map(NotificationItem.fromJson).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
@@ -62,6 +70,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 type: item.type,
                 postId: item.postId,
                 commentId: item.commentId,
+                followRequestId: item.followRequestId,
                 createdAt: item.createdAt,
                 readAt: readAt,
                 isRead: true,
@@ -92,6 +101,66 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         _errorMessage = error.toString();
         _isLoading = false;
       });
+    }
+  }
+
+  /// پذیرش یا رد درخواست دنبال‌کردن.
+  Future<void> _handleFollowRequest(
+    NotificationItem notification, {
+    required bool accept,
+  }) async {
+    final requestId = notification.followRequestId;
+
+    if (requestId == null ||
+        _processingFollowRequests.contains(notification.id) ||
+        _followRequestResults.containsKey(notification.id)) {
+      return;
+    }
+
+    setState(() {
+      _processingFollowRequests.add(notification.id);
+    });
+
+    try {
+      if (accept) {
+        await widget.repository.acceptFollowRequest(requestId);
+      } else {
+        await widget.repository.rejectFollowRequest(requestId);
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        _processingFollowRequests.remove(notification.id);
+
+        _followRequestResults[notification.id] = accept
+            ? 'درخواست دنبال‌کردن پذیرفته شد.'
+            : 'درخواست دنبال‌کردن رد شد.';
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            accept
+                ? 'درخواست با موفقیت پذیرفته شد.'
+                : 'درخواست با موفقیت رد شد.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _processingFollowRequests.remove(notification.id);
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('انجام عملیات ناموفق بود: $error'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 
@@ -230,7 +299,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       }
 
       items.add(
-        NotificationCard(notification: notification, time: _formatTime(date)),
+        NotificationCard(
+          notification: notification,
+          time: _formatTime(date),
+          isFollowRequestProcessing: _processingFollowRequests.contains(
+            notification.id,
+          ),
+          followRequestResult: _followRequestResults[notification.id],
+          onAcceptFollowRequest: () {
+            _handleFollowRequest(notification, accept: true);
+          },
+          onRejectFollowRequest: () {
+            _handleFollowRequest(notification, accept: false);
+          },
+        ),
       );
     }
 

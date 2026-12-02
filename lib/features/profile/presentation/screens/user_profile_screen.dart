@@ -514,17 +514,20 @@ class _UserProfileScreenState extends State<UserProfileScreen>
         ? Map<String, dynamic>.from(statsData)
         : _profile ?? <String, dynamic>{};
 
+    // همان مجوزی که Backend برای مشاهده فهرست ارتباطات اعمال می‌کند.
+    final canViewConnections = _canViewPosts;
+
     return ProfileStats(
       postsCount: _readCount(stats['posts_count']),
       followersCount: _readCount(stats['followers_count']),
       followingCount: _readCount(stats['following_count']),
       memorialProfilesCount: _readCount(stats['memorial_profiles_count']),
-      onFollowersTap: () {
-        _openConnections(UserConnectionsType.followers);
-      },
-      onFollowingTap: () {
-        _openConnections(UserConnectionsType.following);
-      },
+      onFollowersTap: canViewConnections
+          ? () => _openConnections(UserConnectionsType.followers)
+          : null,
+      onFollowingTap: canViewConnections
+          ? () => _openConnections(UserConnectionsType.following)
+          : null,
     );
   }
 

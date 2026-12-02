@@ -11,6 +11,7 @@ class NotificationItem {
     this.actorUsername,
     this.actorDisplayName,
     this.contentPreview,
+    this.followRequestId,
   });
 
   final String id;
@@ -24,6 +25,9 @@ class NotificationItem {
   final String? actorUsername;
   final String? actorDisplayName;
   final String? contentPreview;
+
+  /// فقط برای اعلان درخواست دنبال‌کردن در حالت pending مقدار دارد.
+  final int? followRequestId;
 
   String get actorName {
     final displayName = actorDisplayName?.trim();
@@ -76,7 +80,6 @@ class NotificationItem {
     final id = _stringValue(json['id']);
     final type = _stringValue(json['type'] ?? json['notification_type']);
 
-    final postId = _intValue(json['post_id']);
     final createdAt = DateTime.tryParse(_stringValue(json['created_at']));
 
     if (id.isEmpty) {
@@ -97,27 +100,22 @@ class NotificationItem {
         ? null
         : DateTime.tryParse(_stringValue(readAtValue));
 
-    final actorId = _intValue(actor['id'] ?? json['actor_id']);
-
-    final actorUsername = _nullableString(
-      actor['username'] ?? json['actor_username'],
-    );
-
-    final actorDisplayName = _nullableString(
-      actor['display_name'] ?? json['actor_display_name'],
-    );
-
     return NotificationItem(
       id: id,
       type: type,
-      postId: postId,
+      postId: _intValue(json['post_id']),
       commentId: _intValue(json['comment_id']),
+      followRequestId: _intValue(json['follow_request_id']),
       createdAt: createdAt,
       readAt: readAt,
       isRead: _boolValue(json['is_read']) || readAt != null,
-      actorId: actorId,
-      actorUsername: actorUsername,
-      actorDisplayName: actorDisplayName,
+      actorId: _intValue(actor['id'] ?? json['actor_id']),
+      actorUsername: _nullableString(
+        actor['username'] ?? json['actor_username'],
+      ),
+      actorDisplayName: _nullableString(
+        actor['display_name'] ?? json['actor_display_name'],
+      ),
       contentPreview: _nullableString(json['content_preview']),
     );
   }

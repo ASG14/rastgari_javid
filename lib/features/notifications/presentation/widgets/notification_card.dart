@@ -7,15 +7,30 @@ class NotificationCard extends StatelessWidget {
     super.key,
     required this.notification,
     required this.time,
+    this.isFollowRequestProcessing = false,
+    this.followRequestResult,
+    this.onAcceptFollowRequest,
+    this.onRejectFollowRequest,
   });
 
   final NotificationItem notification;
   final String time;
 
+  final bool isFollowRequestProcessing;
+  final String? followRequestResult;
+
+  final VoidCallback? onAcceptFollowRequest;
+  final VoidCallback? onRejectFollowRequest;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+
+    final showFollowActions =
+        notification.type == 'follow_request' &&
+        notification.followRequestId != null &&
+        followRequestResult == null;
 
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -55,6 +70,48 @@ class NotificationCard extends StatelessWidget {
               color: colors.onSurfaceVariant,
             ),
           ),
+          if (showFollowActions) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: isFollowRequestProcessing
+                      ? null
+                      : onAcceptFollowRequest,
+                  icon: const Icon(Icons.check_circle_outline, size: 18),
+                  label: const Text('تأیید درخواست'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: isFollowRequestProcessing
+                      ? null
+                      : onRejectFollowRequest,
+                  icon: const Icon(Icons.close, size: 18),
+                  label: const Text('رد درخواست'),
+                ),
+                if (isFollowRequestProcessing)
+                  const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+          if (followRequestResult != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              followRequestResult!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ],
       ),
       trailing: notification.isRead

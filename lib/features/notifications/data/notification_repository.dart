@@ -71,6 +71,34 @@ class NotificationRepository {
     );
   }
 
+  /// پذیرش درخواست دنبال‌کردن.
+  Future<void> acceptFollowRequest(int requestId) async {
+    if (requestId < 1) {
+      throw const ApiException('شناسه درخواست معتبر نیست.');
+    }
+
+    final token = await _requireToken();
+
+    await _apiClient.post(
+      '/users/follow-requests/$requestId/accept',
+      token: token,
+    );
+  }
+
+  /// رد درخواست دنبال‌کردن.
+  Future<void> rejectFollowRequest(int requestId) async {
+    if (requestId < 1) {
+      throw const ApiException('شناسه درخواست معتبر نیست.');
+    }
+
+    final token = await _requireToken();
+
+    await _apiClient.post(
+      '/users/follow-requests/$requestId/reject',
+      token: token,
+    );
+  }
+
   /// علامت‌گذاری یک اعلان به‌عنوان خوانده‌شده.
   Future<void> markAsRead(String notificationId) async {
     final token = await _requireToken();

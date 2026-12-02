@@ -1,3 +1,4 @@
+
 import 'package:backend/src/core/database/database_pool.dart';
 import 'package:postgres/postgres.dart';
 
@@ -19,6 +20,7 @@ class NotificationRepository {
           n.comment_id,
           n.created_at,
           n.read_at,
+          fr.id AS follow_request_id,
           LEFT(
             CASE
               WHEN n.notification_type = 'post_like'
@@ -37,6 +39,12 @@ class NotificationRepository {
           ON p.id = n.post_id
         LEFT JOIN public.comments AS c
           ON c.id = n.comment_id
+        LEFT JOIN public.follow_requests AS fr
+          ON n.notification_type = 'follow_request'
+          AND fr.requester_user_id = n.actor_user_id
+          AND fr.target_user_id = n.recipient_user_id
+          AND fr.created_at = n.created_at
+          AND fr.status = 'pending'
         WHERE n.recipient_user_id = @userId
         ORDER BY n.created_at DESC, n.id DESC
         LIMIT @limit
@@ -55,6 +63,7 @@ class NotificationRepository {
         'type': data['notification_type'],
         'post_id': data['post_id'],
         'comment_id': data['comment_id'],
+        'follow_request_id': data['follow_request_id'],
         'created_at': data['created_at']?.toString(),
         'read_at': data['read_at']?.toString(),
         'content_preview': data['content_preview'],
@@ -91,8 +100,6 @@ class NotificationRepository {
   }
 
   /// Marks all unread notifications belonging to a user as read.
-  ///
-  /// Returns the number of notifications that were updated.
   Future<int> markAllAsRead({required int userId}) async {
     final result = await database.execute(
       Sql.named('''
@@ -109,9 +116,6 @@ class NotificationRepository {
   }
 
   /// Marks one of the user's notifications as read.
-  ///
-  /// Returns false if the notification does not belong to the user
-  /// or does not exist.
   Future<bool> markAsRead({
     required int notificationId,
     required int userId,
