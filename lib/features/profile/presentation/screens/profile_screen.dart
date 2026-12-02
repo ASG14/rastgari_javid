@@ -11,6 +11,7 @@ import '../../../memorial_profiles/presentation/widgets/memorial_profile_card.da
 import '../../data/profile_repository.dart';
 import '../widgets/profile_stats.dart';
 import '../widgets/profile_tabs.dart';
+import 'user_connections_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
@@ -108,6 +109,19 @@ class _ProfileScreenState extends State<ProfileScreen>
     if (_postsScrollController.position.extentAfter < 400) {
       _loadMorePosts();
     }
+  }
+
+  void _openConnections(UserConnectionsType type) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => UserConnectionsScreen(
+          userId: widget.user.id,
+          currentUserId: widget.user.id,
+          authRepository: widget.authRepository,
+          type: type,
+        ),
+      ),
+    );
   }
 
   Future<String> _requireAccessToken() async {
@@ -408,6 +422,12 @@ class _ProfileScreenState extends State<ProfileScreen>
             isLoading: _isLoadingProfileData,
             error: _profileDataError,
             onRetry: _loadProfileData,
+            onFollowersTap: () {
+              _openConnections(UserConnectionsType.followers);
+            },
+            onFollowingTap: () {
+              _openConnections(UserConnectionsType.following);
+            },
           ),
           const SizedBox(height: 18),
           Divider(

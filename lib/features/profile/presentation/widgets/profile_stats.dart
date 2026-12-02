@@ -10,6 +10,8 @@ class ProfileStats extends StatelessWidget {
     this.isLoading = false,
     this.error,
     this.onRetry,
+    this.onFollowersTap,
+    this.onFollowingTap,
   });
 
   final int postsCount;
@@ -20,6 +22,9 @@ class ProfileStats extends StatelessWidget {
   final bool isLoading;
   final String? error;
   final VoidCallback? onRetry;
+
+  final VoidCallback? onFollowersTap;
+  final VoidCallback? onFollowingTap;
 
   @override
   Widget build(BuildContext context) {
@@ -53,10 +58,14 @@ class ProfileStats extends StatelessWidget {
     }
 
     final stats = [
-      ('پست‌ها', postsCount),
-      ('دنبال‌کننده', followersCount),
-      ('دنبال‌شونده', followingCount),
-      ('عزیزان آسمانی', memorialProfilesCount),
+      (label: 'پست‌ها', count: postsCount, onTap: null as VoidCallback?),
+      (label: 'دنبال‌کننده', count: followersCount, onTap: onFollowersTap),
+      (label: 'دنبال‌شونده', count: followingCount, onTap: onFollowingTap),
+      (
+        label: 'عزیزان آسمانی',
+        count: memorialProfilesCount,
+        onTap: null as VoidCallback?,
+      ),
     ];
 
     return Row(
@@ -65,28 +74,41 @@ class ProfileStats extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    stat.$2.toString(),
-                    textDirection: TextDirection.ltr,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: colors.onSurface,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: stat.onTap,
+                  borderRadius: BorderRadius.circular(10),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 5,
+                      horizontal: 2,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          stat.count.toString(),
+                          textDirection: TextDirection.ltr,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: colors.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          stat.label,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                            height: 1.5,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 5),
-                  Text(
-                    stat.$1,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                      height: 1.5,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),

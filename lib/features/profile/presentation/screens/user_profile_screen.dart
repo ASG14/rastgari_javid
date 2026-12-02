@@ -11,6 +11,7 @@ import '../../data/profile_repository.dart';
 import '../../data/user_profile_repository.dart';
 import '../widgets/profile_stats.dart';
 import '../widgets/profile_tabs.dart';
+import 'user_connections_screen.dart';
 
 class UserProfileScreen extends StatefulWidget {
   const UserProfileScreen({
@@ -100,6 +101,19 @@ class _UserProfileScreenState extends State<UserProfileScreen>
       length: length,
       vsync: this,
       initialIndex: nextIndex,
+    );
+  }
+
+  void _openConnections(UserConnectionsType type) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => UserConnectionsScreen(
+          userId: widget.userId,
+          currentUserId: widget.currentUserId,
+          authRepository: widget.authRepository,
+          type: type,
+        ),
+      ),
     );
   }
 
@@ -505,6 +519,12 @@ class _UserProfileScreenState extends State<UserProfileScreen>
       followersCount: _readCount(stats['followers_count']),
       followingCount: _readCount(stats['following_count']),
       memorialProfilesCount: _readCount(stats['memorial_profiles_count']),
+      onFollowersTap: () {
+        _openConnections(UserConnectionsType.followers);
+      },
+      onFollowingTap: () {
+        _openConnections(UserConnectionsType.following);
+      },
     );
   }
 
