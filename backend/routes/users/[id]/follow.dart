@@ -1,3 +1,4 @@
+
 import 'dart:developer' as developer;
 
 import 'package:backend/src/features/auth/application/auth_service.dart';
@@ -16,6 +17,10 @@ Future<Response> onRequest(
   String id,
 ) async {
   final method = context.request.method.value;
+
+  print(
+    '========== FOLLOW ROUTE HIT: $method | USER ID: $id ==========',
+  );
 
   if (method != 'POST' && method != 'DELETE') {
     return Response.json(
@@ -55,6 +60,7 @@ Future<Response> onRequest(
 
   try {
     final currentUser = await _authService.getCurrentUser(parts[1]);
+
     final actorUserId = int.tryParse(
       currentUser['id']?.toString() ?? '',
     );
@@ -76,18 +82,38 @@ Future<Response> onRequest(
             targetUserId: targetUserId,
           );
 
+    print('========== FOLLOW ROUTE SUCCESS ==========');
+    print('ACTOR USER ID: $actorUserId');
+    print('TARGET USER ID: $targetUserId');
+    print('RESULT: $result');
+    print('==========================================');
+
     return Response.json(body: result);
   } on AuthException catch (error) {
+    print('========== FOLLOW AUTH ERROR ==========');
+    print('ERROR: $error');
+    print('=======================================');
+
     return Response.json(
       statusCode: error.statusCode,
       body: {'error': error.message},
     );
   } on UserRelationshipException catch (error) {
+    print('========== FOLLOW RELATIONSHIP ERROR ==========');
+    print('ERROR: $error');
+    print('STATUS CODE: ${error.statusCode}');
+    print('===============================================');
+
     return Response.json(
       statusCode: error.statusCode,
       body: {'error': error.message},
     );
   } catch (error, stackTrace) {
+    print('========== FOLLOW BACKEND ERROR ==========');
+    print('ERROR: $error');
+    print('STACK TRACE: $stackTrace');
+    print('==========================================');
+
     developer.log(
       'User follow relationship request failed',
       error: error,

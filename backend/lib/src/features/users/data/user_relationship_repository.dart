@@ -89,18 +89,24 @@ class UserRelationshipRepository {
       if (isPrivate) {
         final pendingResult = await session.execute(
           Sql.named('''
-            SELECT
-              id,
-              requester_user_id,
-              target_user_id
-            FROM public.follow_requests
-            WHERE status = 'pending'
-              AND LEAST(requester_user_id, target_user_id) =
-                  LEAST(@actorUserId, @targetUserId)
-              AND GREATEST(requester_user_id, target_user_id) =
-                  GREATEST(@actorUserId, @targetUserId)
-            LIMIT 1
-          '''),
+    SELECT
+      id,
+      requester_user_id,
+      target_user_id
+    FROM public.follow_requests
+    WHERE status = 'pending'
+      AND (
+        (
+          requester_user_id = @actorUserId
+          AND target_user_id = @targetUserId
+        )
+        OR (
+          requester_user_id = @targetUserId
+          AND target_user_id = @actorUserId
+        )
+      )
+    LIMIT 1
+  '''),
           parameters: {
             'actorUserId': actorUserId,
             'targetUserId': targetUserId,
