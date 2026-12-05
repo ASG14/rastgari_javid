@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../auth/models/auth_user.dart';
 import '../../../../app/navigation/app_navigation.dart';
+import '../../../../core/network/access_token.dart';
+import '../../../../core/state/paginated_controller.dart';
+import '../../../../core/ui/app_snackbar.dart';
 import '../../data/posts_repository.dart';
 import '../../models/post.dart';
 import '../../models/post_feed_scope.dart';
@@ -35,29 +38,31 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
   static const int _pageSize = 20;
   static const double _loadMoreThreshold = 500;
 
-  List<Post> _posts = [];
-
   late PostFeedScope _scope = widget.initialScope;
 
-  bool _isLoading = true;
-  bool _isLoadingMore = false;
-  bool _hasMore = true;
+  late final PaginatedController<Post> _feed = PaginatedController<Post>(
+    fetchPage: _fetchPage,
+    idOf: (post) => post.id,
+  );
 
-  String? _nextCursor;
-  String? _errorMessage;
-  String? _loadMoreErrorMessage;
-
-  int _requestGeneration = 0;
+  // نمای ساده از وضعیت صفحه‌بندی برای بخش‌های build.
+  List<Post> get _posts => _feed.items;
+  bool get _isLoading => _feed.isLoading;
+  bool get _hasMore => _feed.hasMore;
+  String? get _errorMessage => _feed.error;
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_handleScroll);
-    _loadPosts();
+    _feed.addListener(_scheduleLoadMoreIfNeeded);
+    _feed.refresh();
   }
 
   @override
   void dispose() {
+    _feed.removeListener(_scheduleLoadMoreIfNeeded);
+    _feed.dispose();
     _scrollController
       ..removeListener(_handleScroll)
       ..dispose();
@@ -68,7 +73,7 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
     if (!_scrollController.hasClients) return;
 
     if (_scrollController.position.extentAfter < _loadMoreThreshold) {
-      unawaited(_loadMorePosts());
+      unawaited(_feed.loadMore());
     }
   }
 
@@ -79,111 +84,27 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
     });
   }
 
-  Future<String> _requireAccessToken() async {
-    final token = await widget.authRepository.readAccessToken();
+  Future<void> _loadPosts() => _feed.refresh();
 
-    if (token == null || token.isEmpty) {
-      throw Exception('نشست کاربری معتبر نیست. لطفاً دوباره وارد شوید.');
-    }
+  Future<void> _loadMorePosts() => _feed.loadMore();
 
-    return token;
-  }
+  Future<PageResult<Post>> _fetchPage(String? cursor) async {
+    final token = await requireAccessToken(
+      widget.authRepository.readAccessToken,
+    );
 
-  Future<void> _loadPosts() async {
-    final requestGeneration = ++_requestGeneration;
+    final page = await _postsRepository.getPublicPosts(
+      token: token,
+      limit: _pageSize,
+      cursor: cursor,
+      scope: _scope,
+    );
 
-    setState(() {
-      _isLoading = true;
-      _isLoadingMore = false;
-      _hasMore = true;
-      _nextCursor = null;
-      _errorMessage = null;
-      _loadMoreErrorMessage = null;
-    });
-
-    try {
-      final token = await _requireAccessToken();
-
-      final page = await _postsRepository.getPublicPosts(
-        token: token,
-        limit: _pageSize,
-        scope: _scope,
-      );
-
-      if (!mounted || requestGeneration != _requestGeneration) return;
-
-      setState(() {
-        _posts = page.posts;
-        _hasMore = page.hasMore;
-        _nextCursor = page.nextCursor;
-        _isLoading = false;
-      });
-
-      _scheduleLoadMoreIfNeeded();
-    } catch (error) {
-      if (!mounted || requestGeneration != _requestGeneration) return;
-
-      setState(() {
-        _errorMessage = error.toString();
-        _isLoading = false;
-      });
-    }
-  }
-
-  Future<void> _loadMorePosts() async {
-    if (_isLoading ||
-        _isLoadingMore ||
-        !_hasMore ||
-        _nextCursor == null ||
-        _errorMessage != null) {
-      return;
-    }
-
-    final requestGeneration = _requestGeneration;
-    final requestedCursor = _nextCursor!;
-
-    setState(() {
-      _isLoadingMore = true;
-      _loadMoreErrorMessage = null;
-    });
-
-    try {
-      final token = await _requireAccessToken();
-
-      final page = await _postsRepository.getPublicPosts(
-        token: token,
-        limit: _pageSize,
-        cursor: requestedCursor,
-        scope: _scope,
-      );
-
-      if (!mounted || requestGeneration != _requestGeneration) return;
-
-      if (page.hasMore && page.nextCursor == requestedCursor) {
-        throw const FormatException(
-          'نشانگر صفحه بعد تغییر نکرده است؛ برای جلوگیری از بارگذاری تکراری، درخواست متوقف شد.',
-        );
-      }
-
-      setState(() {
-        final existingIds = _posts.map((post) => post.id).toSet();
-        final newPosts = page.posts.where((post) => existingIds.add(post.id));
-
-        _posts = [..._posts, ...newPosts];
-        _hasMore = page.hasMore;
-        _nextCursor = page.nextCursor;
-        _isLoadingMore = false;
-      });
-
-      _scheduleLoadMoreIfNeeded();
-    } catch (error) {
-      if (!mounted || requestGeneration != _requestGeneration) return;
-
-      setState(() {
-        _loadMoreErrorMessage = error.toString();
-        _isLoadingMore = false;
-      });
-    }
+    return PageResult<Post>(
+      items: page.posts,
+      hasMore: page.hasMore,
+      nextCursor: page.nextCursor,
+    );
   }
 
   void _openAuthorProfile(Post post) {
@@ -203,25 +124,21 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-      );
+    AppSnackbar.show(context, message);
   }
 
   Widget _buildPaginationFooter(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    if (_isLoadingMore) {
+    if (_feed.isLoadingMore) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 24),
         child: Center(child: CircularProgressIndicator()),
       );
     }
 
-    if (_loadMoreErrorMessage != null) {
+    if (_feed.loadMoreError != null) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 20),
         child: Column(
@@ -268,6 +185,13 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _feed,
+      builder: (context, _) => _buildFeed(context),
+    );
+  }
+
+  Widget _buildFeed(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 

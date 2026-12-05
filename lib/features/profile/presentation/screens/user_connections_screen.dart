@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../auth/data/auth_repository.dart';
 import '../../data/user_profile_repository.dart';
 import '../widgets/user_connection_card.dart';
 import '../../../../app/navigation/app_navigation.dart';
+import '../../../../core/network/access_token.dart';
+import '../../../../core/state/paginated_controller.dart';
 
 enum UserConnectionsType { followers, following }
 
@@ -33,14 +37,17 @@ class _UserConnectionsScreenState extends State<UserConnectionsScreen> {
   final UserProfileRepository _repository = UserProfileRepository();
   final ScrollController _scrollController = ScrollController();
 
-  final List<Map<String, dynamic>> _users = [];
+  late final PaginatedController<Map<String, dynamic>> _connections =
+      PaginatedController<Map<String, dynamic>>(
+        fetchPage: _fetchPage,
+        idOf: (user) => user['id']?.toString(),
+      );
 
-  bool _isLoading = true;
-  bool _isLoadingMore = false;
-  bool _hasMore = false;
-
-  String? _error;
-  int _offset = 0;
+  List<Map<String, dynamic>> get _users => _connections.items;
+  bool get _isLoading => _connections.isLoading;
+  bool get _isLoadingMore => _connections.isLoadingMore;
+  bool get _hasMore => _connections.hasMore;
+  String? get _error => _connections.error ?? _connections.loadMoreError;
 
   bool get _isFollowers => widget.type == UserConnectionsType.followers;
 
@@ -52,11 +59,14 @@ class _UserConnectionsScreenState extends State<UserConnectionsScreen> {
     super.initState();
 
     _scrollController.addListener(_handleScroll);
-    _loadConnections();
+    _connections.addListener(_scheduleLoadMoreIfNeeded);
+    _connections.refresh();
   }
 
   @override
   void dispose() {
+    _connections.removeListener(_scheduleLoadMoreIfNeeded);
+    _connections.dispose();
     _scrollController
       ..removeListener(_handleScroll)
       ..dispose();
@@ -65,146 +75,64 @@ class _UserConnectionsScreenState extends State<UserConnectionsScreen> {
   }
 
   void _handleScroll() {
-    if (!_scrollController.hasClients ||
-        _isLoading ||
-        _isLoadingMore ||
-        !_hasMore) {
-      return;
-    }
+    if (!_scrollController.hasClients) return;
 
     if (_scrollController.position.extentAfter < 350) {
-      _loadMore();
+      unawaited(_connections.loadMore());
     }
   }
 
-  Future<String> _readToken() async {
-    final token = await widget.authRepository.readAccessToken();
-
-    if (token == null || token.isEmpty) {
-      throw Exception('نشست کاربری معتبر نیست. دوباره وارد شوید.');
-    }
-
-    return token;
-  }
-
-  Future<void> _loadConnections() async {
-    if (!mounted) return;
-
-    setState(() {
-      _isLoading = true;
-      _error = null;
-      _offset = 0;
-      _users.clear();
+  void _scheduleLoadMoreIfNeeded() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _handleScroll();
     });
-
-    try {
-      final token = await _readToken();
-
-      final response = _isFollowers
-          ? await _repository.getFollowers(
-              userId: widget.userId,
-              token: token,
-              limit: _pageSize,
-              offset: 0,
-            )
-          : await _repository.getFollowing(
-              userId: widget.userId,
-              token: token,
-              limit: _pageSize,
-              offset: 0,
-            );
-
-      final items = response['items'];
-      final pagination = response['pagination'];
-
-      if (items is! List || pagination is! Map) {
-        throw const FormatException('ساختار فهرست کاربران معتبر نیست.');
-      }
-
-      final parsedUsers = items
-          .whereType<Map>()
-          .map((item) => Map<String, dynamic>.from(item))
-          .toList();
-
-      if (!mounted) return;
-
-      setState(() {
-        _users.addAll(parsedUsers);
-        _offset = parsedUsers.length;
-        _hasMore = pagination['has_more'] == true;
-        _isLoading = false;
-      });
-    } catch (error) {
-      if (!mounted) return;
-
-      setState(() {
-        _error = error.toString();
-        _isLoading = false;
-      });
-    }
   }
 
-  Future<void> _loadMore() async {
-    if (_isLoadingMore || _isLoading || !_hasMore) return;
+  Future<PageResult<Map<String, dynamic>>> _fetchPage(String? cursor) async {
+    final token = await requireAccessToken(
+      widget.authRepository.readAccessToken,
+      message: 'نشست کاربری معتبر نیست. دوباره وارد شوید.',
+    );
 
-    setState(() {
-      _isLoadingMore = true;
-      _error = null;
-    });
+    final offset = int.tryParse(cursor ?? '') ?? 0;
 
-    try {
-      final token = await _readToken();
+    final response = _isFollowers
+        ? await _repository.getFollowers(
+            userId: widget.userId,
+            token: token,
+            limit: _pageSize,
+            offset: offset,
+          )
+        : await _repository.getFollowing(
+            userId: widget.userId,
+            token: token,
+            limit: _pageSize,
+            offset: offset,
+          );
 
-      final response = _isFollowers
-          ? await _repository.getFollowers(
-              userId: widget.userId,
-              token: token,
-              limit: _pageSize,
-              offset: _offset,
-            )
-          : await _repository.getFollowing(
-              userId: widget.userId,
-              token: token,
-              limit: _pageSize,
-              offset: _offset,
-            );
+    final items = response['items'];
+    final pagination = response['pagination'];
 
-      final items = response['items'];
-      final pagination = response['pagination'];
-
-      if (items is! List || pagination is! Map) {
-        throw const FormatException('ساختار صفحه بعد معتبر نیست.');
-      }
-
-      final newUsers = items
-          .whereType<Map>()
-          .map((item) => Map<String, dynamic>.from(item))
-          .toList();
-
-      if (!mounted) return;
-
-      setState(() {
-        final existingIds = _users
-            .map((user) => user['id']?.toString())
-            .toSet();
-
-        _users.addAll(
-          newUsers.where((user) => existingIds.add(user['id']?.toString())),
-        );
-
-        _offset += newUsers.length;
-        _hasMore = pagination['has_more'] == true;
-        _isLoadingMore = false;
-      });
-    } catch (error) {
-      if (!mounted) return;
-
-      setState(() {
-        _error = error.toString();
-        _isLoadingMore = false;
-      });
+    if (items is! List || pagination is! Map) {
+      throw const FormatException('ساختار فهرست کاربران معتبر نیست.');
     }
+
+    final users = items
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+
+    return PageResult<Map<String, dynamic>>(
+      items: users,
+      hasMore: pagination['has_more'] == true,
+      nextCursor: (offset + users.length).toString(),
+    );
   }
+
+  Future<void> _loadConnections() => _connections.refresh();
+
+  Future<void> _loadMore() => _connections.loadMore();
 
   void _openUserProfile(Map<String, dynamic> user) {
     final userId = int.tryParse(user['id']?.toString() ?? '');
@@ -276,6 +204,13 @@ class _UserConnectionsScreenState extends State<UserConnectionsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _connections,
+      builder: (context, _) => _buildScreen(context),
+    );
+  }
+
+  Widget _buildScreen(BuildContext context) {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
