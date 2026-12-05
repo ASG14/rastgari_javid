@@ -52,8 +52,10 @@ class _UserProfileScreenState extends State<UserProfileScreen>
 
   List<MemorialProfile> _memorialProfiles = [];
 
-  late final PaginatedController<Post> _postsCtrl =
-      PaginatedController<Post>(fetchPage: _fetchPosts, idOf: (post) => post.id);
+  late final PaginatedController<Post> _postsCtrl = PaginatedController<Post>(
+    fetchPage: _fetchPosts,
+    idOf: (post) => post.id,
+  );
 
   List<Post> get _posts => _postsCtrl.items;
   bool get _isLoadingPosts => _postsCtrl.isLoading;
@@ -68,7 +70,6 @@ class _UserProfileScreenState extends State<UserProfileScreen>
 
   String? _error;
   String? _memorialProfilesError;
-
 
   bool get _isOwnProfile {
     final sessionUserId = SessionUser.userId;

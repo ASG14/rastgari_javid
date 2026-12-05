@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/navigation/app_navigation.dart';
+import '../../../../core/ui/app_date_format.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../data/notification_repository.dart';
 import '../../models/notification_item.dart';
@@ -243,13 +244,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
   }
 
-  String _formatTime(DateTime date) {
-    final localDate = date.toLocal();
-    final hour = localDate.hour.toString().padLeft(2, '0');
-    final minute = localDate.minute.toString().padLeft(2, '0');
-
-    return '$hour:$minute';
-  }
+  String _formatTime(DateTime date) => AppDateFormat.clock(date);
 
   String _dateLabel(DateTime date) {
     final now = DateTime.now();

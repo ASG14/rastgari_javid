@@ -6,6 +6,10 @@ import '../../../comments/data/comments_repository.dart';
 import '../../../comments/presentation/screens/post_comments_screen.dart';
 import '../../data/posts_repository.dart';
 import '../../models/post.dart';
+import '../../../../core/network/access_token.dart';
+import '../../../../core/ui/app_date_format.dart';
+import '../../../../core/ui/app_snackbar.dart';
+import '../../../../core/ui/readable_error.dart';
 
 class PostCard extends StatefulWidget {
   const PostCard({
@@ -52,14 +56,11 @@ class _PostCardState extends State<PostCard> {
     }
   }
 
-  Future<String> _requireAccessToken() async {
-    final token = await widget.authRepository.readAccessToken();
-
-    if (token == null || token.isEmpty) {
-      throw Exception('برای انجام این کار ابتدا وارد حساب کاربری شوید.');
-    }
-
-    return token;
+  Future<String> _requireAccessToken() {
+    return requireAccessToken(
+      widget.authRepository.readAccessToken,
+      message: 'برای انجام این کار ابتدا وارد حساب کاربری شوید.',
+    );
   }
 
   Future<void> _toggleLike() async {
@@ -184,45 +185,15 @@ class _PostCardState extends State<PostCard> {
     }
   }
 
-  String _readableError(Object error) {
-    final message = error.toString();
-
-    if (message.startsWith('Exception: ')) {
-      return message.substring('Exception: '.length);
-    }
-
-    return message;
-  }
+  String _readableError(Object error) => readableErrorMessage(error);
 
   void _showMessage(String message) {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-      );
+    AppSnackbar.show(context, message);
   }
 
-  String _formatTime(DateTime date) {
-    final difference = DateTime.now().difference(date);
-
-    if (difference.inSeconds < 60) return 'همین حالا';
-    if (difference.inMinutes < 60) {
-      return '${difference.inMinutes} دقیقه پیش';
-    }
-    if (difference.inHours < 24) {
-      return '${difference.inHours} ساعت پیش';
-    }
-    if (difference.inDays == 1) return 'دیروز';
-    if (difference.inDays < 7) {
-      return '${difference.inDays} روز پیش';
-    }
-
-    final day = date.day.toString().padLeft(2, '0');
-    final month = date.month.toString().padLeft(2, '0');
-    return '$day/$month/${date.year}';
-  }
+  String _formatTime(DateTime date) => AppDateFormat.relative(date);
 
   Widget _buildAuthor(BuildContext context) {
     final theme = Theme.of(context);

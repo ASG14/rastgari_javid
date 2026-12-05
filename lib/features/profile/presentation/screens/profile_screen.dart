@@ -44,8 +44,10 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   List<MemorialProfile> _memorialProfiles = [];
 
-  late final PaginatedController<Post> _ownPosts =
-      PaginatedController<Post>(fetchPage: _fetchOwnPosts, idOf: (post) => post.id);
+  late final PaginatedController<Post> _ownPosts = PaginatedController<Post>(
+    fetchPage: _fetchOwnPosts,
+    idOf: (post) => post.id,
+  );
 
   List<Post> get _posts => _ownPosts.items;
   bool get _isLoadingPosts => _ownPosts.isLoading;
@@ -62,7 +64,6 @@ class _ProfileScreenState extends State<ProfileScreen>
   bool _isLoadingProfileData = true;
 
   String? _profileDataError;
-
 
   @override
   void initState() {

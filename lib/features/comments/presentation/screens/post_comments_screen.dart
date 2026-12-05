@@ -6,6 +6,9 @@ import '../../../../app/navigation/app_navigation.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../posts/models/post.dart';
 import '../../../posts/models/post_author.dart';
+import '../../../../core/ui/app_date_format.dart';
+import '../../../../core/ui/app_snackbar.dart';
+import '../../../../core/ui/readable_error.dart';
 import '../../data/comments_repository.dart';
 import '../../models/comment.dart';
 import '../widgets/comment_card.dart';
@@ -272,42 +275,15 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
     );
   }
 
-  String _readableError(Object error) {
-    final message = error.toString();
-
-    if (message.startsWith('Exception: ')) {
-      return message.substring('Exception: '.length);
-    }
-
-    return message;
-  }
+  String _readableError(Object error) => readableErrorMessage(error);
 
   void _showMessage(String message) {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppSnackbar.show(context, message);
   }
 
-  String _formatTime(DateTime date) {
-    final now = DateTime.now();
-    final difference = now.difference(date);
-
-    if (difference.inSeconds < 60) return 'همین حالا';
-    if (difference.inMinutes < 60) {
-      return '${difference.inMinutes} دقیقه پیش';
-    }
-    if (difference.inHours < 24) {
-      return '${difference.inHours} ساعت پیش';
-    }
-    if (difference.inDays == 1) return 'دیروز';
-    if (difference.inDays < 7) {
-      return '${difference.inDays} روز پیش';
-    }
-
-    return '${date.year}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}';
-  }
+  String _formatTime(DateTime date) => AppDateFormat.relative(date);
 
   void _handleBack() {
     Navigator.of(context).pop(_hasCreatedComment);
