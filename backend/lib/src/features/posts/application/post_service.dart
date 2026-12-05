@@ -14,7 +14,14 @@ class PostService {
     int? currentUserId,
     int limit = 20,
     String? cursor,
+    bool followingOnly = false,
   }) async {
+    if (followingOnly && currentUserId == null) {
+      throw const PostException(
+        'برای مشاهده تجربیات دوستان ابتدا وارد حساب کاربری شوید.',
+      );
+    }
+
     if (limit < 1 || limit > 50) {
       throw const PostException(
         'تعداد نوشته‌ها باید بین ۱ تا ۵۰ باشد.',
@@ -65,6 +72,7 @@ class PostService {
 
     final rows = await _postRepository.getPublicPosts(
       currentUserId: currentUserId,
+      followingOnly: followingOnly,
       limit: limit,
       cursorPostId: cursorPostId,
       cursorPublishedAt: cursorPublishedAt,

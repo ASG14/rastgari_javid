@@ -258,8 +258,7 @@ final class FollowNotification extends NotificationItem {
   IconData get icon => Icons.person_add_alt_1_outlined;
 
   @override
-  NotificationItem withCore(NotificationCore core) =>
-      FollowNotification(core);
+  NotificationItem withCore(NotificationCore core) => FollowNotification(core);
 }
 
 final class FollowRequestNotification extends NotificationItem {

@@ -8,6 +8,8 @@ import '../../features/auth/models/auth_user.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/events/presentation/screens/events_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
+import '../../features/home/presentation/widgets/experience_app_bar_actions.dart';
+import '../../features/media/presentation/screens/media_library_screen.dart';
 import '../../features/messages/presentation/screens/messages_screen.dart';
 import '../../features/notifications/data/notification_repository.dart';
 import '../../features/notifications/presentation/screens/notifications_screen.dart';
@@ -45,8 +47,8 @@ class _MainNavigationState extends State<MainNavigation> {
   bool _isLoadingUnreadCount = false;
 
   static const List<String> _titles = [
-    'خانه',
-    'گفتگوها',
+    'تجربیات',
+    'رسانه‌ها',
     'افزودن',
     'رویدادها',
     'پروفایل من',
@@ -215,43 +217,9 @@ class _MainNavigationState extends State<MainNavigation> {
     _selectTab(index);
   }
 
-  Widget _buildNotificationButton() {
-    final colors = Theme.of(context).colorScheme;
-
-    return IconButton(
-      tooltip: 'اعلان‌ها',
-      onPressed: _openNotifications,
-      icon: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          const Icon(Icons.notifications_none_rounded, size: 27),
-          if (_unreadNotificationCount > 0)
-            Positioned(
-              top: -5,
-              right: -7,
-              child: Container(
-                constraints: const BoxConstraints(minWidth: 17, minHeight: 17),
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                decoration: BoxDecoration(
-                  color: colors.error,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: colors.surface, width: 1.5),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  _unreadNotificationCount > 99
-                      ? '99+'
-                      : '$_unreadNotificationCount',
-                  style: TextStyle(
-                    color: colors.onError,
-                    fontSize: 9,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
+  void _openMessages() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const MessagesScreen()),
     );
   }
 
@@ -342,7 +310,7 @@ class _MainNavigationState extends State<MainNavigation> {
         authRepository: widget.authRepository,
         feedRefreshVersion: _feedRefreshVersion,
       ),
-      const MessagesScreen(),
+      const MediaLibraryScreen(),
       CreateContentScreen(
         authRepository: widget.authRepository,
         onPostCreated: _handlePostCreated,
@@ -363,7 +331,12 @@ class _MainNavigationState extends State<MainNavigation> {
         appBar: AppBar(
           title: Text(_titles[_currentIndex]),
           actions: [
-            if (_currentIndex == 0) _buildNotificationButton(),
+            if (_currentIndex == 0)
+              ExperienceAppBarActions(
+                unreadNotificationCount: _unreadNotificationCount,
+                onNotificationsTap: _openNotifications,
+                onMessagesTap: _openMessages,
+              ),
             const SizedBox(width: 4),
           ],
         ),

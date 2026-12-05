@@ -70,10 +70,31 @@ Future<Response> _getPosts(RequestContext context) async {
 
     final cursor = queryParameters['cursor'];
 
+    final scope = queryParameters['scope'] ?? 'all';
+
+    if (scope != 'all' && scope != 'following') {
+      return Response.json(
+        statusCode: 400,
+        body: {'error': 'پارامتر scope باید all یا following باشد.'},
+      );
+    }
+
+    final followingOnly = scope == 'following';
+
+    if (followingOnly && currentUserId == null) {
+      return Response.json(
+        statusCode: 401,
+        body: {
+          'error': 'برای مشاهده تجربیات دوستان ابتدا وارد حساب کاربری شوید.',
+        },
+      );
+    }
+
     final page = await postService.getPublicPosts(
       currentUserId: currentUserId,
       limit: limit,
       cursor: cursor,
+      followingOnly: followingOnly,
     );
 
     return Response.json(body: page);

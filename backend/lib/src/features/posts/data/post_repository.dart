@@ -114,6 +114,7 @@ class PostRepository {
     int? currentUserId,
     int? cursorPostId,
     DateTime? cursorPublishedAt,
+    bool followingOnly = false,
   }) async {
     final result = await database.execute(
       Sql.named('''
@@ -178,6 +179,17 @@ class PostRepository {
           )
 
           AND (
+            @followingOnly = FALSE
+            OR p.user_id = CAST(@currentUserId AS BIGINT)
+            OR EXISTS (
+              SELECT 1
+              FROM public.user_follows AS uf
+              WHERE uf.follower_user_id = CAST(@currentUserId AS BIGINT)
+                AND uf.following_user_id = u.id
+            )
+          )
+
+          AND (
             CAST(@currentUserId AS BIGINT) IS NULL
             OR NOT EXISTS (
               SELECT 1
@@ -223,6 +235,7 @@ class PostRepository {
         'cursorPostId': cursorPostId,
         'cursorPublishedAt': cursorPublishedAt,
         'cursorPublishedAtIsNull': cursorPublishedAtIsNull,
+        'followingOnly': followingOnly,
         'fetchLimit': limit + 1,
       },
     );

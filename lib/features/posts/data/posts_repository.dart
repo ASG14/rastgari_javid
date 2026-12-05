@@ -1,5 +1,6 @@
 import '../../../core/network/api_client.dart';
 import '../models/post.dart';
+import '../models/post_feed_scope.dart';
 
 class PostsRepository {
   PostsRepository({ApiClient? apiClient})
@@ -12,8 +13,14 @@ class PostsRepository {
     String? token,
     int limit = 20,
     String? cursor,
+    PostFeedScope scope = PostFeedScope.all,
   }) async {
-    final path = _buildPaginatedPath('/posts', limit: limit, cursor: cursor);
+    final path = _buildPaginatedPath(
+      '/posts',
+      limit: limit,
+      cursor: cursor,
+      scope: scope.apiValue,
+    );
 
     final response = await _apiClient.get(path, token: token);
 
@@ -83,6 +90,7 @@ class PostsRepository {
     String endpoint, {
     required int limit,
     String? cursor,
+    String? scope,
   }) {
     if (limit < 1 || limit > 50) {
       throw const ApiException('تعداد پست‌ها باید بین ۱ تا ۵۰ باشد.');
@@ -96,6 +104,7 @@ class PostsRepository {
         'limit': limit.toString(),
         if (normalizedCursor != null && normalizedCursor.isNotEmpty)
           'cursor': normalizedCursor,
+        if (scope != null) 'scope': scope,
       },
     );
 

@@ -7,6 +7,7 @@ import '../../../auth/models/auth_user.dart';
 import '../../../../app/navigation/app_navigation.dart';
 import '../../data/posts_repository.dart';
 import '../../models/post.dart';
+import '../../models/post_feed_scope.dart';
 import '../widgets/post_card.dart';
 
 class PostFeedScreen extends StatefulWidget {
@@ -14,10 +15,12 @@ class PostFeedScreen extends StatefulWidget {
     super.key,
     required this.user,
     required this.authRepository,
+    this.scope = PostFeedScope.all,
   });
 
   final AuthUser user;
   final AuthRepository authRepository;
+  final PostFeedScope scope;
 
   @override
   State<PostFeedScreen> createState() => _PostFeedScreenState();
@@ -100,6 +103,7 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
       final page = await _postsRepository.getPublicPosts(
         token: token,
         limit: _pageSize,
+        scope: widget.scope,
       );
 
       if (!mounted || requestGeneration != _requestGeneration) return;
@@ -146,6 +150,7 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
         token: token,
         limit: _pageSize,
         cursor: requestedCursor,
+        scope: widget.scope,
       );
 
       if (!mounted || requestGeneration != _requestGeneration) return;
@@ -448,7 +453,9 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
           Icon(Icons.forum_outlined, size: 48, color: colors.primary),
           const SizedBox(height: 12),
           Text(
-            'هنوز نوشته‌ای منتشر نشده است',
+            widget.scope == PostFeedScope.following
+                ? 'هنوز نوشته‌ای از دوستان شما منتشر نشده است'
+                : 'هنوز نوشته‌ای منتشر نشده است',
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
             ),
