@@ -35,10 +35,13 @@ class NotificationCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
+    final followRequestId = switch (notification) {
+      FollowRequestNotification(:final followRequestId) => followRequestId,
+      _ => null,
+    };
+
     final showFollowActions =
-        notification.type == 'follow_request' &&
-        notification.followRequestId != null &&
-        followRequestResult == null;
+        followRequestId != null && followRequestResult == null;
 
     return ListTile(
       onTap: onTap,
@@ -48,7 +51,7 @@ class NotificationCard extends StatelessWidget {
             ? colors.surfaceContainerHighest
             : colors.primaryContainer,
         child: Icon(
-          _iconForType(notification.type),
+          notification.icon,
           color: notification.isRead ? colors.onSurfaceVariant : colors.primary,
         ),
       ),
@@ -162,30 +165,5 @@ class NotificationCard extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  IconData _iconForType(String type) {
-    switch (type) {
-      case 'post_like':
-        return Icons.favorite_outline;
-
-      case 'post_comment':
-        return Icons.mode_comment_outlined;
-
-      case 'comment_reply':
-        return Icons.reply_rounded;
-
-      case 'user_follow':
-        return Icons.person_add_alt_1_outlined;
-
-      case 'follow_request':
-        return Icons.person_add_outlined;
-
-      case 'follow_request_accepted':
-        return Icons.how_to_reg_outlined;
-
-      default:
-        return Icons.notifications_outlined;
-    }
   }
 }

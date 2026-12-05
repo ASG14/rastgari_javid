@@ -74,20 +74,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             _notifications = _notifications.map((item) {
               if (item.isRead) return item;
 
-              return NotificationItem(
-                id: item.id,
-                type: item.type,
-                postId: item.postId,
-                commentId: item.commentId,
-                followRequestId: item.followRequestId,
-                createdAt: item.createdAt,
-                readAt: readAt,
-                isRead: true,
-                actorId: item.actorId,
-                actorUsername: item.actorUsername,
-                actorDisplayName: item.actorDisplayName,
-                contentPreview: item.contentPreview,
-              );
+              return item.markAsRead(readAt);
             }).toList();
           });
         } catch (_) {
@@ -126,46 +113,41 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 
-  /// کلیک روی اعلان دیدگاه یا پاسخ، کاربر را دقیقاً به همان دیدگاه می‌رساند.
-  /// سایر اعلان‌های مرتبط با پست، به خود نوشته می‌روند.
-  Future<void> _handleNotificationTap(NotificationItem notification) async {
-    final postId = notification.postId;
-
-    if (postId == null || postId < 1) return;
-
-    final commentId = notification.commentId;
-    final isCommentNotification =
-        notification.type == 'post_comment' ||
-        notification.type == 'comment_reply';
-
-    if (isCommentNotification && commentId != null && commentId > 0) {
-      try {
-        await AppNavigation.openCommentInPost(
+  /// اجرای مقصد اعلان. switch روی کلاس sealed باید همه‌ی مقصدها را پوشش دهد.
+  void _openTarget(NotificationTarget target) {
+    switch (target) {
+      case PostTarget(:final postId):
+        AppNavigation.openPost(
           context: context,
           postId: postId,
-          commentId: commentId,
           authRepository: widget.authRepository,
         );
-      } catch (error) {
-        if (!mounted) return;
 
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text('باز کردن دیدگاه ناموفق بود: $error'),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-      }
-      return;
+      case final CommentTarget commentTarget:
+        _openCommentTarget(commentTarget);
     }
+  }
 
-    AppNavigation.openPost(
-      context: context,
-      postId: postId,
-      authRepository: widget.authRepository,
-    );
+  Future<void> _openCommentTarget(CommentTarget target) async {
+    try {
+      await AppNavigation.openCommentInPost(
+        context: context,
+        postId: target.postId,
+        commentId: target.commentId,
+        authRepository: widget.authRepository,
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('باز کردن دیدگاه ناموفق بود: $error'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    }
   }
 
   /// پذیرش یا رد درخواست دنبال‌کردن.
@@ -173,7 +155,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     NotificationItem notification, {
     required bool accept,
   }) async {
-    final requestId = notification.followRequestId;
+    final requestId = notification is FollowRequestNotification
+        ? notification.followRequestId
+        : null;
 
     if (requestId == null ||
         _processingFollowRequests.contains(notification.id) ||
@@ -235,14 +219,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
       case _NotificationFilter.empathy:
         return _notifications
-            .where((item) => item.type == 'post_like')
+            .where((item) => item is PostLikeNotification)
             .toList();
 
       case _NotificationFilter.conversations:
         return _notifications
             .where(
               (item) =>
-                  item.type == 'post_comment' || item.type == 'comment_reply',
+                  item is PostCommentNotification ||
+                  item is CommentReplyNotification,
             )
             .toList();
 
@@ -250,9 +235,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return _notifications
             .where(
               (item) =>
-                  item.type == 'user_follow' ||
-                  item.type == 'follow_request' ||
-                  item.type == 'follow_request_accepted',
+                  item is FollowNotification ||
+                  item is FollowRequestNotification ||
+                  item is FollowRequestAcceptedNotification,
             )
             .toList();
     }
@@ -356,6 +341,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     for (final notification in notifications) {
       final date = notification.createdAt.toLocal();
       final dateKey = '${date.year}-${date.month}-${date.day}';
+      final target = notification.target;
 
       if (dateKey != previousDateKey) {
         previousDateKey = dateKey;
@@ -379,9 +365,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           onActorTap: notification.actorId == null
               ? null
               : () => _openActorProfile(notification),
-          onTap: notification.postId == null
-              ? null
-              : () => _handleNotificationTap(notification),
+          onTap: target == null ? null : () => _openTarget(target),
         ),
       );
     }
