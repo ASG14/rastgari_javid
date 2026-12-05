@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../auth/data/auth_repository.dart';
 import '../../../auth/models/auth_user.dart';
-import '../../../profile/presentation/screens/user_profile_screen.dart';
+import '../../../../app/navigation/app_navigation.dart';
 import '../../data/posts_repository.dart';
 import '../../models/post.dart';
 import '../widgets/post_card.dart';
@@ -185,16 +185,11 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
       return;
     }
 
-    if (authorId == widget.user.id) return;
-
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => UserProfileScreen(
-          userId: authorId,
-          currentUserId: widget.user.id,
-          authRepository: widget.authRepository,
-        ),
-      ),
+    AppNavigation.openUserProfile(
+      context: context,
+      targetUserId: authorId,
+      currentUserId: widget.user.id,
+      authRepository: widget.authRepository,
     );
   }
 

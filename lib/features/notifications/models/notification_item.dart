@@ -45,28 +45,31 @@ class NotificationItem {
     return 'یک کاربر';
   }
 
-  String get message {
+  String get message => '$actorName$messageBody';
+
+  /// بخش توضیحی اعلان بعد از نام ارسال‌کننده؛ به این ترتیب فقط نام قابل کلیک می‌شود.
+  String get messageBody {
     switch (type) {
       case 'post_like':
-        return '$actorName با پست شما همدلی کرد.';
+        return ' با پست شما همدلی کرد.';
 
       case 'post_comment':
-        return '$actorName برای پست شما دیدگاهی نوشت.';
+        return ' برای پست شما دیدگاهی نوشت.';
 
       case 'comment_reply':
-        return '$actorName به دیدگاه شما پاسخ داد.';
+        return ' به دیدگاه شما پاسخ داد.';
 
       case 'user_follow':
-        return '$actorName شما را دنبال کرد.';
+        return ' شما را دنبال کرد.';
 
       case 'follow_request':
-        return '$actorName درخواست دنبال‌کردن شما را فرستاد.';
+        return ' درخواست دنبال‌کردن شما را فرستاد.';
 
       case 'follow_request_accepted':
-        return '$actorName درخواست دنبال‌کردن شما را پذیرفت.';
+        return ' درخواست دنبال‌کردن شما را پذیرفت.';
 
       default:
-        return '$actorName اعلان جدیدی برای شما فرستاد.';
+        return ' اعلان جدیدی برای شما فرستاد.';
     }
   }
 

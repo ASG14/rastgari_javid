@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../data/user_profile_repository.dart';
 import '../widgets/user_connection_card.dart';
-import 'user_profile_screen.dart';
+import '../../../../app/navigation/app_navigation.dart';
 
 enum UserConnectionsType { followers, following }
 
@@ -211,14 +211,11 @@ class _UserConnectionsScreenState extends State<UserConnectionsScreen> {
 
     if (userId == null || userId < 1) return;
 
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => UserProfileScreen(
-          userId: userId,
-          currentUserId: widget.currentUserId,
-          authRepository: widget.authRepository,
-        ),
-      ),
+    AppNavigation.openUserProfile(
+      context: context,
+      targetUserId: userId,
+      currentUserId: widget.currentUserId,
+      authRepository: widget.authRepository,
     );
   }
 

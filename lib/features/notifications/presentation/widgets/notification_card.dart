@@ -11,6 +11,7 @@ class NotificationCard extends StatelessWidget {
     this.followRequestResult,
     this.onAcceptFollowRequest,
     this.onRejectFollowRequest,
+    this.onActorTap,
   });
 
   final NotificationItem notification;
@@ -21,6 +22,9 @@ class NotificationCard extends StatelessWidget {
 
   final VoidCallback? onAcceptFollowRequest;
   final VoidCallback? onRejectFollowRequest;
+
+  /// در صورت مقداردهی، فقط نام ارسال‌کننده اعلان قابل کلیک می‌شود.
+  final VoidCallback? onActorTap;
 
   @override
   Widget build(BuildContext context) {
@@ -43,12 +47,7 @@ class NotificationCard extends StatelessWidget {
           color: notification.isRead ? colors.onSurfaceVariant : colors.primary,
         ),
       ),
-      title: Text(
-        notification.message,
-        style: theme.textTheme.bodyMedium?.copyWith(
-          fontWeight: notification.isRead ? FontWeight.normal : FontWeight.w700,
-        ),
-      ),
+      title: _buildTitle(theme, colors),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -124,6 +123,39 @@ class NotificationCard extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
             ),
+    );
+  }
+
+  Widget _buildTitle(ThemeData theme, ColorScheme colors) {
+    final baseStyle = theme.textTheme.bodyMedium?.copyWith(
+      fontWeight: notification.isRead ? FontWeight.normal : FontWeight.w700,
+    );
+
+    if (onActorTap == null) {
+      return Text(notification.message, style: baseStyle);
+    }
+
+    return Text.rich(
+      TextSpan(
+        style: baseStyle,
+        children: [
+          WidgetSpan(
+            alignment: PlaceholderAlignment.baseline,
+            baseline: TextBaseline.alphabetic,
+            child: GestureDetector(
+              onTap: onActorTap,
+              child: Text(
+                notification.actorName,
+                style: baseStyle?.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
+          TextSpan(text: notification.messageBody),
+        ],
+      ),
     );
   }
 

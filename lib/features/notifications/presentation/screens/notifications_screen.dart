@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/navigation/app_navigation.dart';
+import '../../../auth/data/auth_repository.dart';
 import '../../data/notification_repository.dart';
 import '../../models/notification_item.dart';
 import '../widgets/notification_card.dart';
@@ -7,9 +9,16 @@ import '../widgets/notification_card.dart';
 enum _NotificationFilter { all, empathy, conversations, friends }
 
 class NotificationsScreen extends StatefulWidget {
-  const NotificationsScreen({super.key, required this.repository});
+  const NotificationsScreen({
+    super.key,
+    required this.repository,
+    required this.currentUserId,
+    required this.authRepository,
+  });
 
   final NotificationRepository repository;
+  final int currentUserId;
+  final AuthRepository authRepository;
 
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
@@ -102,6 +111,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         _isLoading = false;
       });
     }
+  }
+
+  void _openActorProfile(NotificationItem notification) {
+    final actorId = notification.actorId;
+
+    if (actorId == null || actorId < 1) return;
+
+    AppNavigation.openUserProfile(
+      context: context,
+      targetUserId: actorId,
+      currentUserId: widget.currentUserId,
+      authRepository: widget.authRepository,
+    );
   }
 
   /// پذیرش یا رد درخواست دنبال‌کردن.
@@ -312,6 +334,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           onRejectFollowRequest: () {
             _handleFollowRequest(notification, accept: false);
           },
+          onActorTap: notification.actorId == null
+              ? null
+              : () => _openActorProfile(notification),
         ),
       );
     }

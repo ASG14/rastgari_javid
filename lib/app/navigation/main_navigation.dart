@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'widgets/app_bottom_navigation.dart';
+import 'app_navigation.dart';
 import '../../features/auth/data/auth_repository.dart';
 import '../../features/auth/models/auth_user.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
@@ -54,7 +55,14 @@ class _MainNavigationState extends State<MainNavigation> {
   void initState() {
     super.initState();
     _user = widget.user;
+    AppNavigation.requestedTab.addListener(_handleRequestedTab);
     _refreshUnreadNotificationCount();
+  }
+
+  @override
+  void dispose() {
+    AppNavigation.requestedTab.removeListener(_handleRequestedTab);
+    super.dispose();
   }
 
   Future<void> _refreshUnreadNotificationCount() async {
@@ -80,8 +88,11 @@ class _MainNavigationState extends State<MainNavigation> {
   Future<void> _openNotifications() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            NotificationsScreen(repository: _notificationRepository),
+        builder: (_) => NotificationsScreen(
+          repository: _notificationRepository,
+          currentUserId: _user.id,
+          authRepository: widget.authRepository,
+        ),
       ),
     );
 
@@ -176,11 +187,13 @@ class _MainNavigationState extends State<MainNavigation> {
     );
   }
 
-  void _handleDestinationSelected(int index) {
+  void _handleDestinationSelected(int index) => _selectTab(index);
+
+  void _selectTab(int index) {
     setState(() {
       _currentIndex = index;
 
-      if (index == 4) {
+      if (index == AppNavigation.profileTabIndex) {
         _profileRefreshVersion++;
       }
     });
@@ -188,6 +201,15 @@ class _MainNavigationState extends State<MainNavigation> {
     if (index == 0) {
       _refreshUnreadNotificationCount();
     }
+  }
+
+  void _handleRequestedTab() {
+    final index = AppNavigation.requestedTab.value;
+
+    if (index == null) return;
+
+    AppNavigation.requestedTab.value = null;
+    _selectTab(index);
   }
 
   Widget _buildNotificationButton() {
