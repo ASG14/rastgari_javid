@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../auth/data/auth_repository.dart';
 import '../../../auth/models/auth_user.dart';
-import '../../../posts/models/post_feed_scope.dart';
 import '../../../posts/presentation/screens/post_feed_screen.dart';
 
-/// صفحه‌ی «تجربیات»: تب‌های فیلتر فید در بالا و فید پست‌ها در ادامه.
+/// صفحه‌ی «تجربیات»: فید پست‌ها که فیلتر آن داخل خود فید قرار دارد.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
@@ -20,36 +19,10 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 2,
-      child: Column(
-        children: [
-          const TabBar(
-            tabs: [
-              Tab(text: 'تجربیات دوستان شما'),
-              Tab(text: 'تجربیات عموم کاربران'),
-            ],
-          ),
-          Expanded(
-            child: TabBarView(
-              children: [
-                PostFeedScreen(
-                  key: ValueKey('following-$feedRefreshVersion'),
-                  user: user,
-                  authRepository: authRepository,
-                  scope: PostFeedScope.following,
-                ),
-                PostFeedScreen(
-                  key: ValueKey('all-$feedRefreshVersion'),
-                  user: user,
-                  authRepository: authRepository,
-                  scope: PostFeedScope.all,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    return PostFeedScreen(
+      key: ValueKey(feedRefreshVersion),
+      user: user,
+      authRepository: authRepository,
     );
   }
 }

@@ -15,12 +15,14 @@ class PostFeedScreen extends StatefulWidget {
     super.key,
     required this.user,
     required this.authRepository,
-    this.scope = PostFeedScope.all,
+    this.initialScope = PostFeedScope.following,
   });
 
   final AuthUser user;
   final AuthRepository authRepository;
-  final PostFeedScope scope;
+
+  /// فیلتر اولیه‌ی فید؛ کاربر می‌تواند در صفحه آن را تغییر دهد.
+  final PostFeedScope initialScope;
 
   @override
   State<PostFeedScreen> createState() => _PostFeedScreenState();
@@ -34,6 +36,8 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
   static const double _loadMoreThreshold = 500;
 
   List<Post> _posts = [];
+
+  late PostFeedScope _scope = widget.initialScope;
 
   bool _isLoading = true;
   bool _isLoadingMore = false;
@@ -103,7 +107,7 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
       final page = await _postsRepository.getPublicPosts(
         token: token,
         limit: _pageSize,
-        scope: widget.scope,
+        scope: _scope,
       );
 
       if (!mounted || requestGeneration != _requestGeneration) return;
@@ -150,7 +154,7 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
         token: token,
         limit: _pageSize,
         cursor: requestedCursor,
-        scope: widget.scope,
+        scope: _scope,
       );
 
       if (!mounted || requestGeneration != _requestGeneration) return;
@@ -304,6 +308,8 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
               ],
             ),
             const SizedBox(height: 14),
+            _buildScopeSelector(context),
+            const SizedBox(height: 14),
             if (_isLoading)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 56),
@@ -326,6 +332,44 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  void _selectScope(PostFeedScope scope) {
+    if (scope == _scope) return;
+
+    setState(() {
+      _scope = scope;
+    });
+
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
+
+    _loadPosts();
+  }
+
+  Widget _buildScopeSelector(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: _ScopeTile(
+            icon: Icons.people_outline_rounded,
+            label: 'تجربیات دوستان شما',
+            selected: _scope == PostFeedScope.following,
+            onTap: () => _selectScope(PostFeedScope.following),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _ScopeTile(
+            icon: Icons.public_rounded,
+            label: 'تجربیات عموم کاربران',
+            selected: _scope == PostFeedScope.all,
+            onTap: () => _selectScope(PostFeedScope.all),
+          ),
+        ),
+      ],
     );
   }
 
@@ -453,7 +497,7 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
           Icon(Icons.forum_outlined, size: 48, color: colors.primary),
           const SizedBox(height: 12),
           Text(
-            widget.scope == PostFeedScope.following
+            _scope == PostFeedScope.following
                 ? 'هنوز نوشته‌ای از دوستان شما منتشر نشده است'
                 : 'هنوز نوشته‌ای منتشر نشده است',
             style: theme.textTheme.titleMedium?.copyWith(
@@ -470,6 +514,70 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// کارت انتخاب فیلتر فید؛ دو کارت هم‌اندازه در کنار یکدیگر.
+class _ScopeTile extends StatelessWidget {
+  const _ScopeTile({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    final foreground = selected
+        ? colors.onPrimaryContainer
+        : colors.onSurfaceVariant;
+
+    return Material(
+      color: selected ? colors.primaryContainer : colors.surface,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: selected
+                  ? colors.primary.withValues(alpha: 0.4)
+                  : colors.outlineVariant.withValues(alpha: 0.7),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 19, color: foreground),
+              const SizedBox(width: 7),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: foreground,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
