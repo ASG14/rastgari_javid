@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'app/app_shell.dart';
 import 'core/network/api_client.dart';
+import 'core/theme/app_theme.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/auth/models/auth_user.dart';
 import 'features/auth/presentation/screens/login_screen.dart';
-import 'app/app_shell.dart';
 
 void main() {
   runApp(const RastgariJavidApp());
@@ -75,18 +76,7 @@ class _RastgariJavidAppState extends State<RastgariJavidApp> {
       title: 'رستگاری جاوید',
       debugShowCheckedModeBanner: false,
       themeMode: ThemeMode.light,
-      theme: ThemeData(
-        brightness: Brightness.light,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.blue,
-          brightness: Brightness.light,
-        ),
-        useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF8FAFC),
-        inputDecorationTheme: const InputDecorationTheme(
-          alignLabelWithHint: true,
-        ),
-      ),
+      theme: AppTheme.light(),
       home: _buildHome(),
     );
   }
