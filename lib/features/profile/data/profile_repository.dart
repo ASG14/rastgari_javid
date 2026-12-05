@@ -6,25 +6,6 @@ class ProfileRepository {
 
   final ApiClient _apiClient;
 
-  /// دریافت اطلاعات پروفایل و آمار کاربر
-  Future<Map<String, dynamic>> getUserProfile({
-    required int userId,
-    required String token,
-  }) async {
-    _validateUserId(userId);
-    _validateToken(token);
-
-    final response = await _apiClient.get('/users/$userId', token: token);
-
-    final data = response['data'];
-
-    if (data is! Map) {
-      throw const ApiException('ساختار پاسخ اطلاعات پروفایل معتبر نیست.');
-    }
-
-    return Map<String, dynamic>.from(data);
-  }
-
   /// دریافت فهرست عزیزان آسمانی کاربر واردشده
   Future<List<Map<String, dynamic>>> getMyMemorialProfiles({
     required String token,

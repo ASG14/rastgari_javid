@@ -9,9 +9,12 @@ import '../../../posts/data/posts_repository.dart';
 import '../../../posts/models/post.dart';
 import '../../../posts/presentation/widgets/post_card.dart';
 import '../../data/profile_repository.dart';
+import '../../data/user_profile_repository.dart';
+import '../../../../core/network/access_token.dart';
 import '../widgets/profile_header.dart';
 import '../widgets/profile_stats.dart';
 import '../widgets/profile_tabs.dart';
+import '../widgets/profile_section_view.dart';
 import 'user_connections_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -36,6 +39,7 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   final PostsRepository _postsRepository = PostsRepository();
   final ProfileRepository _profileRepository = ProfileRepository();
+  final UserProfileRepository _userProfileRepository = UserProfileRepository();
 
   List<Post> _posts = [];
   List<MemorialProfile> _memorialProfiles = [];
@@ -101,14 +105,11 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  Future<String> _requireAccessToken() async {
-    final token = await widget.authRepository.readAccessToken();
-
-    if (token == null || token.isEmpty) {
-      throw Exception('نشست کاربری معتبر نیست. لطفاً دوباره وارد شوید.');
-    }
-
-    return token;
+  Future<String> _requireAccessToken() {
+    return requireAccessToken(
+      widget.authRepository.readAccessToken,
+      message: 'نشست کاربری معتبر نیست. لطفاً دوباره وارد شوید.',
+    );
   }
 
   int _readCount(dynamic value) {
@@ -133,7 +134,10 @@ class _ProfileScreenState extends State<ProfileScreen>
       final token = await _requireAccessToken();
 
       final results = await Future.wait([
-        _profileRepository.getUserProfile(userId: widget.user.id, token: token),
+        _userProfileRepository.getUserProfile(
+          userId: widget.user.id,
+          token: token,
+        ),
         _profileRepository.getMyMemorialProfiles(token: token),
       ]);
 
@@ -323,157 +327,51 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   Widget _buildPostsTab(BuildContext context) {
-    if (_isLoadingPosts) {
-      return ListView(
-        key: PageStorageKey<String>('my-profile-posts-loading'),
-        physics: AlwaysScrollableScrollPhysics(),
-        children: [
-          SizedBox(
-            height: 300,
-            child: Center(child: CircularProgressIndicator()),
-          ),
-        ],
-      );
-    }
+    return ProfileSectionView(
+      storageKey: 'my-profile-posts',
+      isLoading: _isLoadingPosts,
+      errorMessage: _postsError,
+      onRetry: _loadMyPosts,
+      isEmpty: _posts.isEmpty,
+      emptyIcon: Icons.post_add_rounded,
+      emptyTitle: 'هنوز پستی منتشر نکرده‌اید',
+      emptyMessage: widget.user.isPrivate
+          ? 'پست‌هایی که در حساب خصوصی خود منتشر می‌کنید، در این بخش نمایش داده می‌شوند.'
+          : 'پست‌های شما پس از انتشار در این بخش نمایش داده می‌شوند.',
+      itemCount: _posts.length,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      itemBuilder: (context, index) {
+        final post = _posts[index];
 
-    if (_postsError != null) {
-      return ListView(
-        key: const PageStorageKey<String>('my-profile-posts-error'),
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          SizedBox(
-            height: 300,
-            child: _buildMessageState(
-              context,
-              icon: Icons.cloud_off_outlined,
-              title: 'دریافت پست‌ها ناموفق بود',
-              message: _postsError!,
-              action: TextButton.icon(
-                onPressed: _loadMyPosts,
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('تلاش مجدد'),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-
-    if (_posts.isEmpty) {
-      return ListView(
-        key: const PageStorageKey<String>('my-profile-posts-empty'),
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          SizedBox(
-            height: 300,
-            child: _buildMessageState(
-              context,
-              icon: Icons.post_add_rounded,
-              title: 'هنوز پستی منتشر نکرده‌اید',
-              message: widget.user.isPrivate
-                  ? 'پست‌هایی که در حساب خصوصی خود منتشر می‌کنید، در این بخش نمایش داده می‌شوند.'
-                  : 'پست‌های شما پس از انتشار در این بخش نمایش داده می‌شوند.',
-            ),
-          ),
-        ],
-      );
-    }
-
-    return NotificationListener<ScrollNotification>(
-      onNotification: (notification) {
-        if (notification.metrics.axis == Axis.vertical &&
-            notification.metrics.extentAfter < 400 &&
-            !_isLoadingPosts &&
-            !_isLoadingMorePosts &&
-            _hasMorePosts) {
-          _loadMorePosts();
-        }
-
-        return false;
+        return PostCard(
+          key: ValueKey(post.id),
+          post: post,
+          authRepository: widget.authRepository,
+        );
       },
-      child: ListView.builder(
-        key: const PageStorageKey<String>('my-profile-posts'),
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        itemCount:
-            _posts.length + (_hasMorePosts || _loadMoreError != null ? 1 : 0),
-        itemBuilder: (context, index) {
-          if (index == _posts.length) {
-            return _buildLoadMoreFooter(context);
-          }
-
-          final post = _posts[index];
-
-          return PostCard(
-            key: ValueKey(post.id),
-            post: post,
-            authRepository: widget.authRepository,
-          );
-        },
+      footerBuilder: (_) => ProfileLoadMoreFooter(
+        isLoading: _isLoadingMorePosts,
+        hasMore: _hasMorePosts,
+        errorMessage: _loadMoreError,
+        onLoadMore: _loadMorePosts,
       ),
+      onNearEnd: _hasMorePosts ? _loadMorePosts : null,
     );
   }
 
   Widget _buildMemorialProfilesTab(BuildContext context) {
-    if (_isLoadingProfileData) {
-      return ListView(
-        key: PageStorageKey<String>('my-profile-memorials-loading'),
-        physics: AlwaysScrollableScrollPhysics(),
-        children: [
-          SizedBox(
-            height: 300,
-            child: Center(child: CircularProgressIndicator()),
-          ),
-        ],
-      );
-    }
-
-    if (_profileDataError != null) {
-      return ListView(
-        key: const PageStorageKey<String>('my-profile-memorials-error'),
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          SizedBox(
-            height: 300,
-            child: _buildMessageState(
-              context,
-              icon: Icons.cloud_off_outlined,
-              title: 'دریافت اطلاعات ناموفق بود',
-              message: _profileDataError!,
-              action: TextButton(
-                onPressed: _loadProfileData,
-                child: const Text('تلاش دوباره'),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-
-    if (_memorialProfiles.isEmpty) {
-      return ListView(
-        key: const PageStorageKey<String>('my-profile-memorials-empty'),
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          SizedBox(
-            height: 300,
-            child: _buildMessageState(
-              context,
-              icon: Icons.favorite_border_rounded,
-              title: 'هنوز پروفایل یادبودی ندارید',
-              message: 'پروفایل عزیزان آسمانی که ساخته‌اید یا دنبال می‌کنید، اینجا نمایش داده می‌شود.',
-            ),
-          ),
-        ],
-      );
-    }
-
-    return ListView.separated(
-      key: const PageStorageKey<String>('my-profile-memorials'),
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
+    return ProfileSectionView(
+      storageKey: 'my-profile-memorials',
+      isLoading: _isLoadingProfileData,
+      errorMessage: _profileDataError,
+      onRetry: _loadProfileData,
+      isEmpty: _memorialProfiles.isEmpty,
+      emptyIcon: Icons.favorite_border_rounded,
+      emptyTitle: 'هنوز پروفایل یادبودی ندارید',
+      emptyMessage: 'پروفایل عزیزان آسمانی که ساخته‌اید یا دنبال می‌کنید، اینجا نمایش داده می‌شود.',
       itemCount: _memorialProfiles.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      separatorHeight: 10,
+      padding: const EdgeInsets.all(16),
       itemBuilder: (context, index) {
         final profile = _memorialProfiles[index];
 
@@ -487,96 +385,21 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  Widget _buildLoadMoreFooter(BuildContext context) {
-    if (_isLoadingMorePosts) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 20),
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
-
-    if (_loadMoreError != null) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Column(
-          children: [
-            Text(
-              'دریافت ادامه پست‌ها ناموفق بود.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            TextButton.icon(
-              onPressed: _loadMorePosts,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('تلاش مجدد'),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return const SizedBox(height: 20);
-  }
-
   Widget _buildUnavailableTab(
     BuildContext context, {
     required IconData icon,
     required String title,
     required String message,
   }) {
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      children: [
-        SizedBox(
-          height: 300,
-          child: _buildMessageState(
-            context,
-            icon: icon,
-            title: title,
-            message: message,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildMessageState(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required String message,
-    Widget? action,
-  }) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 44, color: colors.primary),
-            const SizedBox(height: 14),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                height: 1.8,
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-            if (action != null) ...[const SizedBox(height: 12), action],
-          ],
-        ),
-      ),
+    return ProfileSectionView(
+      storageKey: 'my-profile-$title',
+      isLoading: false,
+      isEmpty: true,
+      emptyIcon: icon,
+      emptyTitle: title,
+      emptyMessage: message,
+      itemCount: 0,
+      itemBuilder: (context, index) => const SizedBox.shrink(),
     );
   }
 

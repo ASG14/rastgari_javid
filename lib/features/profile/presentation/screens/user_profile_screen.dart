@@ -11,9 +11,13 @@ import '../../../posts/models/post.dart';
 import '../../../posts/presentation/widgets/post_card.dart';
 import '../../data/profile_repository.dart';
 import '../../data/user_profile_repository.dart';
+import '../../../../core/network/access_token.dart';
+import '../../../../core/ui/app_snackbar.dart';
+import '../../../../core/ui/app_state_view.dart';
 import '../widgets/profile_header.dart';
 import '../widgets/profile_stats.dart';
 import '../widgets/profile_tabs.dart';
+import '../widgets/profile_section_view.dart';
 import 'user_connections_screen.dart';
 
 class UserProfileScreen extends StatefulWidget {
@@ -139,14 +143,11 @@ class _UserProfileScreenState extends State<UserProfileScreen>
     );
   }
 
-  Future<String> _readToken() async {
-    final token = await widget.authRepository.readAccessToken();
-
-    if (token == null || token.isEmpty) {
-      throw Exception('نشست کاربری معتبر نیست. دوباره وارد شوید.');
-    }
-
-    return token;
+  Future<String> _readToken() {
+    return requireAccessToken(
+      widget.authRepository.readAccessToken,
+      message: 'نشست کاربری معتبر نیست. دوباره وارد شوید.',
+    );
   }
 
   int _readCount(dynamic value) {
@@ -479,11 +480,7 @@ class _UserProfileScreenState extends State<UserProfileScreen>
   void _showMessage(String message) {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-      );
+    AppSnackbar.show(context, message);
   }
 
   Widget _buildRelationshipButton() {
@@ -553,312 +550,77 @@ class _UserProfileScreenState extends State<UserProfileScreen>
     );
   }
 
-  Widget _buildLockedContent() {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return Padding(
-      padding: const EdgeInsets.all(28),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.lock_outline_rounded,
-            size: 52,
-            color: colors.onSurfaceVariant,
-          ),
-          const SizedBox(height: 14),
-          Text(
-            'این حساب خصوصی است',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'برای مشاهده نوشته‌ها و محتوای اختصاصی این کاربر، درخواست دوستی ارسال کنید.',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-              height: 1.8,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildPostsSection() {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    // کنترل دسترسی پیش از ساخت فهرست پست‌ها انجام می‌شود.
     if (!_canViewPosts) {
-      return ListView(
-        key: const PageStorageKey<String>('user-profile-posts-locked'),
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          SizedBox(height: 300, child: Center(child: _buildLockedContent())),
-        ],
+      return ProfileSectionView(
+        storageKey: 'user-profile-posts-locked',
+        isLoading: false,
+        isEmpty: true,
+        emptyIcon: Icons.lock_outline_rounded,
+        emptyTitle: 'این حساب خصوصی است',
+        emptyMessage: 'برای مشاهده نوشته‌ها و محتوای اختصاصی این کاربر، درخواست دوستی ارسال کنید.',
+        itemCount: 0,
+        itemBuilder: (context, index) => const SizedBox.shrink(),
       );
     }
 
-    if (_isLoadingPosts) {
-      return ListView(
-        key: PageStorageKey<String>('user-profile-posts-loading'),
-        physics: AlwaysScrollableScrollPhysics(),
-        children: [
-          SizedBox(
-            height: 300,
-            child: Center(child: CircularProgressIndicator()),
-          ),
-        ],
-      );
-    }
+    return ProfileSectionView(
+      storageKey: 'user-profile-posts',
+      isLoading: _isLoadingPosts,
+      errorMessage: _postsError,
+      onRetry: _loadPosts,
+      isEmpty: _posts.isEmpty,
+      emptyIcon: Icons.article_outlined,
+      emptyTitle: 'هنوز نوشته‌ای منتشر نشده است',
+      itemCount: _posts.length,
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+      itemBuilder: (context, index) {
+        final post = _posts[index];
 
-    if (_postsError != null && _posts.isEmpty) {
-      return ListView(
-        key: const PageStorageKey<String>('user-profile-posts-error'),
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(24),
-        children: [
-          SizedBox(
-            height: 300,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.cloud_off_outlined, size: 42),
-                const SizedBox(height: 10),
-                const Text('دریافت نوشته‌ها ناموفق بود.'),
-                const SizedBox(height: 12),
-                Text(
-                  _postsError!,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: _loadPosts,
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('تلاش مجدد'),
-                ),
-              ],
-            ),
-          ),
-        ],
-      );
-    }
-
-    if (_posts.isEmpty) {
-      return ListView(
-        key: const PageStorageKey<String>('user-profile-posts-empty'),
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          SizedBox(
-            height: 300,
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.article_outlined,
-                      size: 44,
-                      color: colors.onSurfaceVariant,
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      'هنوز نوشته‌ای منتشر نشده است',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-
-    final hasFooter = _hasMore || _isLoadingMore || _postsError != null;
-
-    return NotificationListener<ScrollNotification>(
-      onNotification: (notification) {
-        if (notification.metrics.axis == Axis.vertical &&
-            notification.metrics.extentAfter < 350 &&
-            _hasMore &&
-            !_isLoadingMore &&
-            !_isLoadingPosts) {
-          _loadMorePosts();
-        }
-
-        return false;
+        return PostCard(
+          key: ValueKey(post.id),
+          post: post,
+          authRepository: widget.authRepository,
+          onAuthorTap: () => _openAuthorProfile(post),
+        );
       },
-      child: ListView.builder(
-        key: const PageStorageKey<String>('user-profile-posts'),
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-        itemCount: _posts.length + (hasFooter ? 1 : 0),
-        itemBuilder: (context, index) {
-          if (index < _posts.length) {
-            final post = _posts[index];
-
-            return PostCard(
-              key: ValueKey(post.id),
-              post: post,
-              authRepository: widget.authRepository,
-              onAuthorTap: () => _openAuthorProfile(post),
-            );
-          }
-
-          if (_isLoadingMore) {
-            return const Padding(
-              padding: EdgeInsets.symmetric(vertical: 20),
-              child: Center(child: CircularProgressIndicator()),
-            );
-          }
-
-          if (_postsError != null) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Column(
-                children: [
-                  Text(
-                    'دریافت نوشته‌های بعدی ناموفق بود.',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.error,
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: _loadMorePosts,
-                    icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('تلاش دوباره'),
-                  ),
-                ],
-              ),
-            );
-          }
-
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Center(
-              child: OutlinedButton(
-                onPressed: _loadMorePosts,
-                child: const Text('بارگذاری نوشته‌های بیشتر'),
-              ),
-            ),
-          );
-        },
+      footerBuilder: (_) => ProfileLoadMoreFooter(
+        isLoading: _isLoadingMore,
+        hasMore: _hasMore,
+        errorMessage: _postsError,
+        onLoadMore: _loadMorePosts,
+        showLoadButton: true,
       ),
+      onNearEnd: _hasMore ? _loadMorePosts : null,
     );
   }
 
   Widget _buildMemorialProfilesSection() {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
     if (!_canViewPosts) {
-      return ListView(
-        key: PageStorageKey<String>('user-profile-memorials-locked'),
-        physics: AlwaysScrollableScrollPhysics(),
-        children: [SizedBox(height: 300)],
+      return ProfileSectionView(
+        storageKey: 'user-profile-memorials-locked',
+        isLoading: false,
+        isEmpty: true,
+        emptyIcon: Icons.lock_outline_rounded,
+        emptyTitle: 'این حساب خصوصی است',
+        emptyMessage:
+            'عزیزان آسمانی این کاربر پس از تأیید دسترسی نمایش داده می‌شوند.',
+        itemCount: 0,
+        itemBuilder: (context, index) => const SizedBox.shrink(),
       );
     }
 
-    if (_isLoadingMemorialProfiles) {
-      return ListView(
-        key: PageStorageKey<String>('user-profile-memorials-loading'),
-        physics: AlwaysScrollableScrollPhysics(),
-        children: [
-          SizedBox(
-            height: 300,
-            child: Center(child: CircularProgressIndicator()),
-          ),
-        ],
-      );
-    }
-
-    if (_memorialProfilesError != null) {
-      return ListView(
-        key: const PageStorageKey<String>('user-profile-memorials-error'),
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(24),
-        children: [
-          SizedBox(
-            height: 300,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.cloud_off_outlined, size: 42),
-                const SizedBox(height: 10),
-                const Text('دریافت عزیزان آسمانی ناموفق بود.'),
-                const SizedBox(height: 12),
-                Text(
-                  _memorialProfilesError!,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: _loadMemorialProfiles,
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('تلاش مجدد'),
-                ),
-              ],
-            ),
-          ),
-        ],
-      );
-    }
-
-    if (_memorialProfiles.isEmpty) {
-      return ListView(
-        key: const PageStorageKey<String>('user-profile-memorials-empty'),
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          SizedBox(
-            height: 300,
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.favorite_border_rounded,
-                      size: 44,
-                      color: colors.primary,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'هنوز پروفایل یادبودی ثبت نشده است',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-
-    return ListView.separated(
-      key: const PageStorageKey<String>('user-profile-memorials'),
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(12),
+    return ProfileSectionView(
+      storageKey: 'user-profile-memorials',
+      isLoading: _isLoadingMemorialProfiles,
+      errorMessage: _memorialProfilesError,
+      onRetry: _loadMemorialProfiles,
+      isEmpty: _memorialProfiles.isEmpty,
+      emptyIcon: Icons.favorite_border_rounded,
+      emptyTitle: 'هنوز پروفایل یادبودی ثبت نشده است',
       itemCount: _memorialProfiles.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      separatorHeight: 10,
+      padding: const EdgeInsets.all(12),
       itemBuilder: (context, index) {
         final memorial = _memorialProfiles[index];
 
@@ -873,30 +635,15 @@ class _UserProfileScreenState extends State<UserProfileScreen>
   }
 
   Widget _buildEventsSection() {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return ListView(
-      key: const PageStorageKey<String>('user-profile-events'),
-      physics: const AlwaysScrollableScrollPhysics(),
-      children: [
-        SizedBox(
-          height: 300,
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                'رویدادهای این کاربر در این بخش نمایش داده می‌شوند.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                  height: 1.8,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
+    return ProfileSectionView(
+      storageKey: 'user-profile-events',
+      isLoading: false,
+      isEmpty: true,
+      emptyIcon: Icons.event_note_rounded,
+      emptyTitle: 'رویدادها',
+      emptyMessage: 'رویدادهای این کاربر در این بخش نمایش داده می‌شوند.',
+      itemCount: 0,
+      itemBuilder: (context, index) => const SizedBox.shrink(),
     );
   }
 
@@ -913,24 +660,9 @@ class _UserProfileScreenState extends State<UserProfileScreen>
   }
 
   Widget _buildErrorState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.error_outline_rounded, size: 44),
-            const SizedBox(height: 12),
-            Text(_error ?? 'خطایی رخ داده است.', textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: _loadProfile,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('تلاش مجدد'),
-            ),
-          ],
-        ),
-      ),
+    return AppStateView.error(
+      message: _error ?? 'خطایی رخ داده است.',
+      onRetry: _loadProfile,
     );
   }
 
