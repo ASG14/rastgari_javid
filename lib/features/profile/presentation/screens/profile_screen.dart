@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../../auth/data/auth_repository.dart';
@@ -119,10 +118,7 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   Future<void> _refreshProfile() async {
-    await Future.wait([
-      _loadMyPosts(),
-      _loadProfileData(),
-    ]);
+    await Future.wait([_loadMyPosts(), _loadProfileData()]);
   }
 
   Future<void> _loadProfileData() async {
@@ -137,10 +133,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       final token = await _requireAccessToken();
 
       final results = await Future.wait([
-        _profileRepository.getUserProfile(
-          userId: widget.user.id,
-          token: token,
-        ),
+        _profileRepository.getUserProfile(userId: widget.user.id, token: token),
         _profileRepository.getMyMemorialProfiles(token: token),
       ]);
 
@@ -152,17 +145,13 @@ class _ProfileScreenState extends State<ProfileScreen>
       }
 
       if (response['status'] != 'found') {
-        throw const FormatException(
-          'اطلاعات پروفایل در پاسخ سرور معتبر نیست.',
-        );
+        throw const FormatException('اطلاعات پروفایل در پاسخ سرور معتبر نیست.');
       }
 
       final profileData = response['profile'];
 
       if (profileData is! Map) {
-        throw const FormatException(
-          'ساختار اطلاعات پروفایل معتبر نیست.',
-        );
+        throw const FormatException('ساختار اطلاعات پروفایل معتبر نیست.');
       }
 
       final profile = Map<String, dynamic>.from(profileData);
@@ -219,10 +208,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     try {
       final token = await _requireAccessToken();
 
-      final page = await _postsRepository.getOwnPosts(
-        token: token,
-        limit: 20,
-      );
+      final page = await _postsRepository.getOwnPosts(token: token, limit: 20);
 
       if (!mounted || generation != _postsRequestGeneration) return;
 
@@ -271,16 +257,12 @@ class _ProfileScreenState extends State<ProfileScreen>
       if (!mounted || generation != _postsRequestGeneration) return;
 
       if (page.hasMore && page.nextCursor == requestedCursor) {
-        throw const FormatException(
-          'نشانگر صفحه بعد تغییر نکرده است.',
-        );
+        throw const FormatException('نشانگر صفحه بعد تغییر نکرده است.');
       }
 
       setState(() {
         final existingIds = _posts.map((post) => post.id).toSet();
-        final newPosts = page.posts.where(
-          (post) => existingIds.add(post.id),
-        );
+        final newPosts = page.posts.where((post) => existingIds.add(post.id));
 
         _posts = [..._posts, ...newPosts];
         _hasMorePosts = page.hasMore;
@@ -348,9 +330,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         children: [
           SizedBox(
             height: 300,
-            child: Center(
-              child: CircularProgressIndicator(),
-            ),
+            child: Center(child: CircularProgressIndicator()),
           ),
         ],
       );
@@ -415,8 +395,8 @@ class _ProfileScreenState extends State<ProfileScreen>
         key: const PageStorageKey<String>('my-profile-posts'),
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        itemCount: _posts.length +
-            (_hasMorePosts || _loadMoreError != null ? 1 : 0),
+        itemCount:
+            _posts.length + (_hasMorePosts || _loadMoreError != null ? 1 : 0),
         itemBuilder: (context, index) {
           if (index == _posts.length) {
             return _buildLoadMoreFooter(context);
@@ -442,9 +422,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         children: [
           SizedBox(
             height: 300,
-            child: Center(
-              child: CircularProgressIndicator(),
-            ),
+            child: Center(child: CircularProgressIndicator()),
           ),
         ],
       );
@@ -483,8 +461,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               context,
               icon: Icons.favorite_border_rounded,
               title: 'هنوز پروفایل یادبودی ندارید',
-              message:
-                  'پروفایل عزیزان آسمانی که ساخته‌اید یا دنبال می‌کنید، اینجا نمایش داده می‌شود.',
+              message: 'پروفایل عزیزان آسمانی که ساخته‌اید یا دنبال می‌کنید، اینجا نمایش داده می‌شود.',
             ),
           ),
         ],
@@ -514,9 +491,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     if (_isLoadingMorePosts) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 20),
-        child: Center(
-          child: CircularProgressIndicator(),
-        ),
+        child: Center(child: CircularProgressIndicator()),
       );
     }
 
@@ -598,10 +573,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 color: colors.onSurfaceVariant,
               ),
             ),
-            if (action != null) ...[
-              const SizedBox(height: 12),
-              action,
-            ],
+            if (action != null) ...[const SizedBox(height: 12), action],
           ],
         ),
       ),

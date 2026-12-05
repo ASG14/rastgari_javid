@@ -230,20 +230,6 @@ class _MainNavigationState extends State<MainNavigation> {
     );
   }
 
-  Widget _buildProfileMenuButton() {
-    return Builder(
-      builder: (buttonContext) {
-        return IconButton(
-          tooltip: 'منوی پروفایل',
-          onPressed: () {
-            Scaffold.of(buttonContext).openDrawer();
-          },
-          icon: const Icon(Icons.menu_rounded),
-        );
-      },
-    );
-  }
-
   Widget _buildProfileDrawer() {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -353,7 +339,6 @@ class _MainNavigationState extends State<MainNavigation> {
           title: Text(_titles[_currentIndex]),
           actions: [
             if (_currentIndex == 0) _buildNotificationButton(),
-            if (_currentIndex == 4) _buildProfileMenuButton(),
             const SizedBox(width: 4),
           ],
         ),
