@@ -11,6 +11,7 @@ import '../../../posts/presentation/widgets/post_card.dart';
 import '../../data/profile_repository.dart';
 import '../../data/user_profile_repository.dart';
 import '../../../../core/network/access_token.dart';
+import '../../../../core/state/paginated_controller.dart';
 import '../widgets/profile_header.dart';
 import '../widgets/profile_stats.dart';
 import '../widgets/profile_tabs.dart';
@@ -41,31 +42,34 @@ class _ProfileScreenState extends State<ProfileScreen>
   final ProfileRepository _profileRepository = ProfileRepository();
   final UserProfileRepository _userProfileRepository = UserProfileRepository();
 
-  List<Post> _posts = [];
   List<MemorialProfile> _memorialProfiles = [];
+
+  late final PaginatedController<Post> _ownPosts =
+      PaginatedController<Post>(fetchPage: _fetchOwnPosts, idOf: (post) => post.id);
+
+  List<Post> get _posts => _ownPosts.items;
+  bool get _isLoadingPosts => _ownPosts.isLoading;
+  bool get _isLoadingMorePosts => _ownPosts.isLoadingMore;
+  bool get _hasMorePosts => _ownPosts.hasMore;
+  String? get _postsError => _ownPosts.error;
+  String? get _loadMoreError => _ownPosts.loadMoreError;
 
   int _followersCount = 0;
   int _followingCount = 0;
   int _postsCount = 0;
   int _memorialProfilesCount = 0;
 
-  bool _isLoadingPosts = true;
-  bool _isLoadingMorePosts = false;
-  bool _hasMorePosts = false;
   bool _isLoadingProfileData = true;
 
-  String? _postsError;
-  String? _loadMoreError;
   String? _profileDataError;
-  String? _nextCursor;
 
-  int _postsRequestGeneration = 0;
 
   @override
   void initState() {
     super.initState();
 
     _tabController = TabController(length: 3, vsync: this);
+    _ownPosts.addListener(_onPostsChanged);
 
     _loadMyPosts();
     _loadProfileData();
@@ -88,6 +92,8 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   @override
   void dispose() {
+    _ownPosts.removeListener(_onPostsChanged);
+    _ownPosts.dispose();
     _tabController.dispose();
     super.dispose();
   }
@@ -194,94 +200,29 @@ class _ProfileScreenState extends State<ProfileScreen>
     }
   }
 
-  Future<void> _loadMyPosts() async {
-    if (!mounted) return;
-
-    final generation = ++_postsRequestGeneration;
-
-    setState(() {
-      _isLoadingPosts = true;
-      _isLoadingMorePosts = false;
-      _hasMorePosts = false;
-      _postsError = null;
-      _loadMoreError = null;
-      _nextCursor = null;
-      _posts = [];
-    });
-
-    try {
-      final token = await _requireAccessToken();
-
-      final page = await _postsRepository.getOwnPosts(token: token, limit: 20);
-
-      if (!mounted || generation != _postsRequestGeneration) return;
-
-      setState(() {
-        _posts = page.posts;
-        _hasMorePosts = page.hasMore;
-        _nextCursor = page.nextCursor;
-        _isLoadingPosts = false;
-      });
-    } catch (error) {
-      if (!mounted || generation != _postsRequestGeneration) return;
-
-      setState(() {
-        _postsError = error.toString();
-        _isLoadingPosts = false;
-      });
-    }
+  void _onPostsChanged() {
+    if (mounted) setState(() {});
   }
 
-  Future<void> _loadMorePosts() async {
-    if (!mounted ||
-        _isLoadingPosts ||
-        _isLoadingMorePosts ||
-        !_hasMorePosts ||
-        _nextCursor == null) {
-      return;
-    }
+  Future<PageResult<Post>> _fetchOwnPosts(String? cursor) async {
+    final token = await _requireAccessToken();
 
-    final generation = _postsRequestGeneration;
-    final requestedCursor = _nextCursor!;
+    final page = await _postsRepository.getOwnPosts(
+      token: token,
+      limit: 20,
+      cursor: cursor,
+    );
 
-    setState(() {
-      _isLoadingMorePosts = true;
-      _loadMoreError = null;
-    });
-
-    try {
-      final token = await _requireAccessToken();
-
-      final page = await _postsRepository.getOwnPosts(
-        token: token,
-        limit: 20,
-        cursor: requestedCursor,
-      );
-
-      if (!mounted || generation != _postsRequestGeneration) return;
-
-      if (page.hasMore && page.nextCursor == requestedCursor) {
-        throw const FormatException('نشانگر صفحه بعد تغییر نکرده است.');
-      }
-
-      setState(() {
-        final existingIds = _posts.map((post) => post.id).toSet();
-        final newPosts = page.posts.where((post) => existingIds.add(post.id));
-
-        _posts = [..._posts, ...newPosts];
-        _hasMorePosts = page.hasMore;
-        _nextCursor = page.nextCursor;
-        _isLoadingMorePosts = false;
-      });
-    } catch (error) {
-      if (!mounted || generation != _postsRequestGeneration) return;
-
-      setState(() {
-        _loadMoreError = error.toString();
-        _isLoadingMorePosts = false;
-      });
-    }
+    return PageResult<Post>(
+      items: page.posts,
+      hasMore: page.hasMore,
+      nextCursor: page.nextCursor,
+    );
   }
+
+  Future<void> _loadMyPosts() => _ownPosts.refresh();
+
+  Future<void> _loadMorePosts() => _ownPosts.loadMore();
 
   Future<void> _openMemorialProfile(MemorialProfile profile) async {
     await Navigator.of(context).push<void>(

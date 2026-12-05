@@ -14,6 +14,7 @@ import '../../data/user_profile_repository.dart';
 import '../../../../core/network/access_token.dart';
 import '../../../../core/ui/app_snackbar.dart';
 import '../../../../core/ui/app_state_view.dart';
+import '../../../../core/state/paginated_controller.dart';
 import '../widgets/profile_header.dart';
 import '../widgets/profile_stats.dart';
 import '../widgets/profile_tabs.dart';
@@ -49,22 +50,25 @@ class _UserProfileScreenState extends State<UserProfileScreen>
   Map<String, dynamic>? _profile;
   Map<String, dynamic>? _relationship;
 
-  List<Post> _posts = [];
   List<MemorialProfile> _memorialProfiles = [];
 
+  late final PaginatedController<Post> _postsCtrl =
+      PaginatedController<Post>(fetchPage: _fetchPosts, idOf: (post) => post.id);
+
+  List<Post> get _posts => _postsCtrl.items;
+  bool get _isLoadingPosts => _postsCtrl.isLoading;
+  bool get _isLoadingMore => _postsCtrl.isLoadingMore;
+  bool get _hasMore => _postsCtrl.hasMore;
+  String? get _postsError => _postsCtrl.error;
+  String? get _loadMoreError => _postsCtrl.loadMoreError;
+
   bool _isLoading = true;
-  bool _isLoadingPosts = false;
   bool _isLoadingMemorialProfiles = false;
-  bool _isLoadingMore = false;
   bool _isUpdatingRelationship = false;
-  bool _hasMore = false;
 
   String? _error;
-  String? _postsError;
   String? _memorialProfilesError;
-  String? _nextCursor;
 
-  int _postsRequestGeneration = 0;
 
   bool get _isOwnProfile {
     final sessionUserId = SessionUser.userId;
@@ -95,6 +99,7 @@ class _UserProfileScreenState extends State<UserProfileScreen>
     super.initState();
 
     _tabController = TabController(length: 2, vsync: this);
+    _postsCtrl.addListener(_onPostsChanged);
 
     // اگر این صفحه برای خود کاربر باز شده باشد، به‌جای نمایش پروفایل مهمان،
     // به تب «پروفایل من» منتقل می‌شود.
@@ -111,6 +116,8 @@ class _UserProfileScreenState extends State<UserProfileScreen>
 
   @override
   void dispose() {
+    _postsCtrl.removeListener(_onPostsChanged);
+    _postsCtrl.dispose();
     _tabController.dispose();
     super.dispose();
   }
@@ -210,18 +217,12 @@ class _UserProfileScreenState extends State<UserProfileScreen>
       if (canViewContent) {
         await Future.wait([_loadPosts(), _loadMemorialProfiles()]);
       } else {
-        ++_postsRequestGeneration;
+        _postsCtrl.clear();
 
         setState(() {
-          _posts = [];
           _memorialProfiles = [];
-          _hasMore = false;
-          _nextCursor = null;
-          _postsError = null;
           _memorialProfilesError = null;
-          _isLoadingPosts = false;
           _isLoadingMemorialProfiles = false;
-          _isLoadingMore = false;
         });
       }
     } catch (error) {
@@ -234,42 +235,31 @@ class _UserProfileScreenState extends State<UserProfileScreen>
     }
   }
 
-  Future<void> _loadPosts() async {
-    if (!mounted || _isLoadingPosts || !_canViewPosts) return;
+  void _onPostsChanged() {
+    if (mounted) setState(() {});
+  }
 
-    final generation = ++_postsRequestGeneration;
+  Future<PageResult<Post>> _fetchPosts(String? cursor) async {
+    final token = await _readToken();
 
-    setState(() {
-      _isLoadingPosts = true;
-      _postsError = null;
-      _nextCursor = null;
-    });
+    final page = await _postsRepository.getUserPosts(
+      userId: widget.userId,
+      token: token,
+      limit: _pageSize,
+      cursor: cursor,
+    );
 
-    try {
-      final token = await _readToken();
+    return PageResult<Post>(
+      items: page.posts,
+      hasMore: page.hasMore,
+      nextCursor: page.nextCursor,
+    );
+  }
 
-      final page = await _postsRepository.getUserPosts(
-        userId: widget.userId,
-        token: token,
-        limit: _pageSize,
-      );
+  Future<void> _loadPosts() {
+    if (!_canViewPosts) return Future.value();
 
-      if (!mounted || generation != _postsRequestGeneration) return;
-
-      setState(() {
-        _posts = page.posts;
-        _hasMore = page.hasMore;
-        _nextCursor = page.nextCursor;
-        _isLoadingPosts = false;
-      });
-    } catch (error) {
-      if (!mounted || generation != _postsRequestGeneration) return;
-
-      setState(() {
-        _postsError = error.toString();
-        _isLoadingPosts = false;
-      });
-    }
+    return _postsCtrl.refresh();
   }
 
   Future<void> _loadMemorialProfiles() async {
@@ -326,57 +316,10 @@ class _UserProfileScreenState extends State<UserProfileScreen>
     await _loadMemorialProfiles();
   }
 
-  Future<void> _loadMorePosts() async {
-    if (!mounted ||
-        _isLoadingMore ||
-        _isLoadingPosts ||
-        !_hasMore ||
-        _nextCursor == null ||
-        !_canViewPosts) {
-      return;
-    }
+  Future<void> _loadMorePosts() {
+    if (!_canViewPosts) return Future.value();
 
-    final generation = _postsRequestGeneration;
-    final requestedCursor = _nextCursor!;
-
-    setState(() {
-      _isLoadingMore = true;
-      _postsError = null;
-    });
-
-    try {
-      final token = await _readToken();
-
-      final page = await _postsRepository.getUserPosts(
-        userId: widget.userId,
-        token: token,
-        limit: _pageSize,
-        cursor: requestedCursor,
-      );
-
-      if (!mounted || generation != _postsRequestGeneration) return;
-
-      if (page.hasMore && page.nextCursor == requestedCursor) {
-        throw const FormatException('نشانگر صفحه بعد تغییر نکرده است.');
-      }
-
-      final existingIds = _posts.map((post) => post.id).toSet();
-      final newPosts = page.posts.where((post) => existingIds.add(post.id));
-
-      setState(() {
-        _posts = [..._posts, ...newPosts];
-        _hasMore = page.hasMore;
-        _nextCursor = page.nextCursor;
-        _isLoadingMore = false;
-      });
-    } catch (error) {
-      if (!mounted || generation != _postsRequestGeneration) return;
-
-      setState(() {
-        _postsError = error.toString();
-        _isLoadingMore = false;
-      });
-    }
+    return _postsCtrl.loadMore();
   }
 
   Future<void> _handleRelationshipAction() async {
@@ -587,7 +530,7 @@ class _UserProfileScreenState extends State<UserProfileScreen>
       footerBuilder: (_) => ProfileLoadMoreFooter(
         isLoading: _isLoadingMore,
         hasMore: _hasMore,
-        errorMessage: _postsError,
+        errorMessage: _loadMoreError,
         onLoadMore: _loadMorePosts,
         showLoadButton: true,
       ),

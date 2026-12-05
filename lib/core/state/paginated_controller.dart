@@ -132,6 +132,19 @@ class PaginatedController<T> extends ChangeNotifier {
     }
   }
 
+  /// پاک‌کردن کامل فهرست و لغو درخواست‌های در حال انجام (مثلاً وقتی حساب قابل مشاهده نیست).
+  void clear() {
+    _generation++;
+    _items = <T>[];
+    _nextCursor = null;
+    _hasMore = false;
+    _error = null;
+    _loadMoreError = null;
+    _isLoading = false;
+    _isLoadingMore = false;
+    _safeNotify();
+  }
+
   /// حذف یک آیتم از فهرست بدون بارگذاری مجدد (مثلاً بعد از حذف پست).
   void removeWhere(bool Function(T item) test) {
     _items = _items.where((item) => !test(item)).toList();
