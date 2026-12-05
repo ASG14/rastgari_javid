@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../app/navigation/app_navigation.dart';
@@ -13,10 +15,14 @@ class PostCommentsScreen extends StatefulWidget {
     super.key,
     required this.post,
     required this.authRepository,
+    this.highlightCommentId,
   });
 
   final Post post;
   final AuthRepository authRepository;
+
+  /// اگر مقدار داشته باشد، صفحه به همان دیدگاه اسکرول و آن را برجسته می‌کند.
+  final int? highlightCommentId;
 
   @override
   State<PostCommentsScreen> createState() => _PostCommentsScreenState();
@@ -26,6 +32,14 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
   final CommentsRepository _repository = CommentsRepository();
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focusNode = FocusNode();
+  final ScrollController _scrollController = ScrollController();
+  final Map<String, GlobalKey> _itemKeys = {};
+
+  Timer? _highlightTimer;
+  String? _highlightedCommentId;
+
+  /// ارتفاع تقریبی هر دیدگاه؛ فقط برای رسیدن سریع به محدوده‌ی هدف استفاده می‌شود.
+  static const double _estimatedItemExtent = 170;
 
   List<Comment> _comments = [];
   Comment? _replyingTo;
@@ -44,6 +58,8 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
 
   @override
   void dispose() {
+    _highlightTimer?.cancel();
+    _scrollController.dispose();
     _controller.dispose();
     _focusNode.dispose();
     super.dispose();
@@ -73,6 +89,8 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
         _comments = comments;
         _isLoading = false;
       });
+
+      _focusHighlightedComment();
     } catch (error) {
       if (!mounted) return;
 
@@ -162,6 +180,52 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
     final updatedComments = [..._comments];
     updatedComments.insert(insertIndex, comment);
     _comments = updatedComments;
+  }
+
+  GlobalKey _keyFor(String commentId) {
+    return _itemKeys.putIfAbsent(commentId, GlobalKey.new);
+  }
+
+  void _focusHighlightedComment() {
+    final targetId = widget.highlightCommentId?.toString();
+
+    if (targetId == null) return;
+
+    final index = _comments.indexWhere((comment) => comment.id == targetId);
+
+    if (index == -1) return;
+
+    setState(() => _highlightedCommentId = targetId);
+
+    _highlightTimer?.cancel();
+    _highlightTimer = Timer(const Duration(seconds: 3), () {
+      if (!mounted) return;
+      setState(() => _highlightedCommentId = null);
+    });
+
+    // ابتدا به نزدیکی دیدگاه می‌رویم تا ویجت آن ساخته شود، سپس دقیقاً به آن می‌رسیم.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+
+      final estimatedOffset = index * _estimatedItemExtent;
+
+      _scrollController.jumpTo(
+        estimatedOffset.clamp(0.0, _scrollController.position.maxScrollExtent),
+      );
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final targetContext = _itemKeys[targetId]?.currentContext;
+
+        if (targetContext == null) return;
+
+        Scrollable.ensureVisible(
+          targetContext,
+          alignment: 0.2,
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOut,
+        );
+      });
+    });
   }
 
   void _startReply(Comment comment) {
@@ -395,6 +459,7 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
     final commentsById = {for (final comment in _comments) comment.id: comment};
 
     return ListView.separated(
+      controller: _scrollController,
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       itemCount: _comments.length,
       separatorBuilder: (_, _) => const SizedBox(height: 10),
@@ -406,14 +471,18 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
 
         return Padding(
           padding: EdgeInsetsDirectional.only(start: comment.isReply ? 22 : 0),
-          child: CommentCard(
-            key: ValueKey(comment.id),
-            comment: comment,
-            timeLabel: _formatTime(comment.createdAt),
-            onReply: () => _startReply(comment),
-            replyToName: parent?.author.displayName,
-            isReplying: _replyingTo?.id == comment.id,
-            onAuthorTap: () => _openAuthorProfile(comment.author),
+          child: KeyedSubtree(
+            key: _keyFor(comment.id),
+            child: CommentCard(
+              key: ValueKey(comment.id),
+              comment: comment,
+              timeLabel: _formatTime(comment.createdAt),
+              onReply: () => _startReply(comment),
+              replyToName: parent?.author.displayName,
+              isReplying: _replyingTo?.id == comment.id,
+              isHighlighted: _highlightedCommentId == comment.id,
+              onAuthorTap: () => _openAuthorProfile(comment.author),
+            ),
           ),
         );
       },

@@ -126,6 +126,48 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 
+  /// کلیک روی اعلان دیدگاه یا پاسخ، کاربر را دقیقاً به همان دیدگاه می‌رساند.
+  /// سایر اعلان‌های مرتبط با پست، به خود نوشته می‌روند.
+  Future<void> _handleNotificationTap(NotificationItem notification) async {
+    final postId = notification.postId;
+
+    if (postId == null || postId < 1) return;
+
+    final commentId = notification.commentId;
+    final isCommentNotification =
+        notification.type == 'post_comment' ||
+        notification.type == 'comment_reply';
+
+    if (isCommentNotification && commentId != null && commentId > 0) {
+      try {
+        await AppNavigation.openCommentInPost(
+          context: context,
+          postId: postId,
+          commentId: commentId,
+          authRepository: widget.authRepository,
+        );
+      } catch (error) {
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('باز کردن دیدگاه ناموفق بود: $error'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+      }
+      return;
+    }
+
+    AppNavigation.openPost(
+      context: context,
+      postId: postId,
+      authRepository: widget.authRepository,
+    );
+  }
+
   /// پذیرش یا رد درخواست دنبال‌کردن.
   Future<void> _handleFollowRequest(
     NotificationItem notification, {
@@ -337,6 +379,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           onActorTap: notification.actorId == null
               ? null
               : () => _openActorProfile(notification),
+          onTap: notification.postId == null
+              ? null
+              : () => _handleNotificationTap(notification),
         ),
       );
     }

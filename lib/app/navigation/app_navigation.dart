@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/session/session_user.dart';
 import '../../features/auth/data/auth_repository.dart';
+import '../../features/comments/presentation/screens/post_comments_screen.dart';
+import '../../features/posts/data/posts_repository.dart';
 import '../../features/posts/presentation/screens/post_detail_screen.dart';
 import '../../features/profile/presentation/screens/user_profile_screen.dart';
 
@@ -48,6 +50,36 @@ class AppNavigation {
           userId: targetUserId,
           currentUserId: viewerId ?? 0,
           authRepository: authRepository,
+        ),
+      ),
+    );
+  }
+
+  /// باز کردن گفتگوهای یک پست و رساندن کاربر به دیدگاه مشخص.
+  ///
+  /// چون صفحه‌ی دیدگاه‌ها به شیء پست نیاز دارد، ابتدا پست دریافت می‌شود.
+  /// در صورت خطا، Exception پرتاب می‌شود تا فراخواننده پیام مناسب نمایش دهد.
+  static Future<void> openCommentInPost({
+    required BuildContext context,
+    required int postId,
+    required int commentId,
+    required AuthRepository authRepository,
+  }) async {
+    final token = await authRepository.readAccessToken();
+
+    final post = await PostsRepository().getPostById(
+      postId: postId,
+      token: token,
+    );
+
+    if (!context.mounted) return;
+
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PostCommentsScreen(
+          post: post,
+          authRepository: authRepository,
+          highlightCommentId: commentId,
         ),
       ),
     );

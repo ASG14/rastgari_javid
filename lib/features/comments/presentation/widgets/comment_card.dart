@@ -10,6 +10,7 @@ class CommentCard extends StatelessWidget {
     required this.onReply,
     this.replyToName,
     this.isReplying = false,
+    this.isHighlighted = false,
     this.onAuthorTap,
   });
 
@@ -18,6 +19,9 @@ class CommentCard extends StatelessWidget {
   final VoidCallback onReply;
   final String? replyToName;
   final bool isReplying;
+
+  /// وقتی دیدگاه از اعلان انتخاب شده باشد، برای چند لحظه برجسته می‌شود.
+  final bool isHighlighted;
 
   /// در صورت مقداردهی، نام و یوزرنیم نویسنده دیدگاه قابل کلیک می‌شوند.
   final VoidCallback? onAuthorTap;
@@ -31,14 +35,17 @@ class CommentCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isReplying
+        color: isHighlighted
+            ? colors.primaryContainer.withValues(alpha: 0.6)
+            : isReplying
             ? colors.primaryContainer.withValues(alpha: 0.25)
             : colors.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: isReplying
+          color: isHighlighted || isReplying
               ? colors.primary.withValues(alpha: 0.6)
               : colors.outlineVariant.withValues(alpha: 0.6),
+          width: isHighlighted ? 1.5 : 1,
         ),
       ),
       child: Column(
