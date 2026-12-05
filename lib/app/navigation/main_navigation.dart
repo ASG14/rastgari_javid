@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'widgets/app_bottom_navigation.dart';
+import '../../core/session/session_user.dart';
 import 'app_navigation.dart';
 import '../../features/auth/data/auth_repository.dart';
 import '../../features/auth/models/auth_user.dart';
@@ -55,6 +56,7 @@ class _MainNavigationState extends State<MainNavigation> {
   void initState() {
     super.initState();
     _user = widget.user;
+    SessionUser.setUserId(widget.user.id);
     AppNavigation.requestedTab.addListener(_handleRequestedTab);
     _refreshUnreadNotificationCount();
   }
@@ -134,6 +136,7 @@ class _MainNavigationState extends State<MainNavigation> {
 
     try {
       await widget.authRepository.logout();
+      SessionUser.clear();
 
       if (!mounted) return;
 

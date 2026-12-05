@@ -12,6 +12,7 @@ class NotificationCard extends StatelessWidget {
     this.onAcceptFollowRequest,
     this.onRejectFollowRequest,
     this.onActorTap,
+    this.onContentTap,
   });
 
   final NotificationItem notification;
@@ -26,6 +27,9 @@ class NotificationCard extends StatelessWidget {
   /// در صورت مقداردهی، فقط نام ارسال‌کننده اعلان قابل کلیک می‌شود.
   final VoidCallback? onActorTap;
 
+  /// کلیک روی متن پیش‌نمایش، پست مرتبط با اعلان را باز می‌کند.
+  final VoidCallback? onContentTap;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -37,6 +41,8 @@ class NotificationCard extends StatelessWidget {
         followRequestResult == null;
 
     return ListTile(
+      // کل کارت برای اعلان‌های مرتبط با پست قابل کلیک است.
+      onTap: onContentTap,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       leading: CircleAvatar(
         backgroundColor: notification.isRead
@@ -53,12 +59,38 @@ class NotificationCard extends StatelessWidget {
         children: [
           if (notification.contentPreview != null) ...[
             const SizedBox(height: 6),
-            Text(
-              notification.contentPreview!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
+            GestureDetector(
+              onTap: onContentTap,
+              child: Text(
+                notification.contentPreview!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: onContentTap == null
+                      ? colors.onSurfaceVariant
+                      : colors.primary,
+                  decoration: onContentTap == null
+                      ? null
+                      : TextDecoration.underline,
+                ),
+              ),
+            ),
+          ],
+          if (onContentTap != null) ...[
+            const SizedBox(height: 4),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: onContentTap,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+                icon: const Icon(Icons.article_outlined, size: 18),
+                label: const Text('مشاهده نوشته'),
               ),
             ),
           ],

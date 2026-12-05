@@ -15,7 +15,7 @@ class NotificationRepository {
         SELECT
           n.id,
           n.notification_type,
-          n.post_id,
+          COALESCE(n.post_id, c.post_id) AS post_id,
           n.comment_id,
           n.created_at,
           n.read_at,

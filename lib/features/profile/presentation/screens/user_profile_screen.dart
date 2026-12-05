@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/navigation/app_navigation.dart';
+import '../../../../core/session/session_user.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../memorial_profiles/models/memorial_profile.dart';
 import '../../../memorial_profiles/presentation/screens/memorial_profile_detail_screen.dart';
@@ -60,7 +62,15 @@ class _UserProfileScreenState extends State<UserProfileScreen>
 
   int _postsRequestGeneration = 0;
 
-  bool get _isOwnProfile => widget.userId == widget.currentUserId;
+  bool get _isOwnProfile {
+    final sessionUserId = SessionUser.userId;
+
+    if (sessionUserId != null) {
+      return widget.userId == sessionUserId;
+    }
+
+    return widget.userId == widget.currentUserId;
+  }
 
   bool get _isPrivate => _profile?['is_private'] == true;
 
@@ -81,6 +91,17 @@ class _UserProfileScreenState extends State<UserProfileScreen>
     super.initState();
 
     _tabController = TabController(length: 2, vsync: this);
+
+    // اگر این صفحه برای خود کاربر باز شده باشد، به‌جای نمایش پروفایل مهمان،
+    // به تب «پروفایل من» منتقل می‌شود.
+    if (_isOwnProfile) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        AppNavigation.openOwnProfile(context);
+      });
+      return;
+    }
+
     _loadProfile();
   }
 

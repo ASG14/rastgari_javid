@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/navigation/app_navigation.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../posts/models/post.dart';
+import '../../../posts/models/post_author.dart';
 import '../../data/comments_repository.dart';
 import '../../models/comment.dart';
 import '../widgets/comment_card.dart';
@@ -189,6 +191,21 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
   void _cancelReply() {
     setState(() => _replyingTo = null);
     _focusNode.unfocus();
+  }
+
+  void _openAuthorProfile(PostAuthor author) {
+    final authorId = int.tryParse(author.id);
+
+    if (authorId == null || authorId < 1) {
+      _showMessage('شناسه نویسنده معتبر نیست.');
+      return;
+    }
+
+    AppNavigation.openUserProfile(
+      context: context,
+      targetUserId: authorId,
+      authRepository: widget.authRepository,
+    );
   }
 
   String _readableError(Object error) {
@@ -396,6 +413,7 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
             onReply: () => _startReply(comment),
             replyToName: parent?.author.displayName,
             isReplying: _replyingTo?.id == comment.id,
+            onAuthorTap: () => _openAuthorProfile(comment.author),
           ),
         );
       },

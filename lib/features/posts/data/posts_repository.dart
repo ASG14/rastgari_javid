@@ -152,6 +152,25 @@ class PostsRepository {
     );
   }
 
+  /// دریافت یک پست با شناسه.
+  ///
+  /// Backend بر اساس حساب کاربری و سطح دسترسی تصمیم می‌گیرد که پست قابل مشاهده است یا خیر.
+  Future<Post> getPostById({required int postId, String? token}) async {
+    if (postId < 1) {
+      throw const ApiException('شناسه پست معتبر نیست.');
+    }
+
+    final response = await _apiClient.get('/posts/$postId', token: token);
+
+    final data = response['data'];
+
+    if (data is! Map) {
+      throw const ApiException('ساختار پاسخ دریافت پست از سرور معتبر نیست.');
+    }
+
+    return Post.fromJson(Map<String, dynamic>.from(data));
+  }
+
   /// انتشار یک پست عمومی.
   Future<Post> createPublicPost({
     required String content,

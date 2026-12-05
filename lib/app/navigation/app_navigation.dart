@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../../core/session/session_user.dart';
 import '../../features/auth/data/auth_repository.dart';
+import '../../features/posts/presentation/screens/post_detail_screen.dart';
 import '../../features/profile/presentation/screens/user_profile_screen.dart';
 
-/// مرکز مسیریابی به پروفایل‌ها.
+/// مرکز مسیریابی به پروفایل‌ها و پست‌ها.
 ///
 /// پروفایل خود کاربر از طریق تب «پروفایل من» در MainNavigation باز می‌شود و
-/// پروفایل سایر کاربران از طریق route. تصمیم‌گیری در این کلاس انجام می‌شود تا
-/// کارت‌ها و صفحات نیازی به تکرار این منطق نداشته باشند.
+/// پروفایل سایر کاربران و پست‌ها از طریق route. تصمیم‌گیری در این کلاس انجام می‌شود
+/// تا کارت‌ها و صفحات نیازی به تکرار این منطق نداشته باشند.
 class AppNavigation {
   AppNavigation._();
 
@@ -22,14 +24,20 @@ class AppNavigation {
     requestedTab.value = profileTabIndex;
   }
 
-  /// باز کردن پروفایل یک کاربر. اگر شناسه برابر کاربر واردشده باشد، تب پروفایل من انتخاب می‌شود.
+  /// باز کردن پروفایل یک کاربر.
+  ///
+  /// منبع اصلی شناسه کاربر فعلی، نشست ([SessionUser]) است تا همه‌ی ورودی‌ها
+  /// یک تصمیم یکسان بگیرند. [currentUserId] فقط وقتی استفاده می‌شود که نشست
+  /// هنوز مقداردهی نشده باشد.
   static void openUserProfile({
     required BuildContext context,
     required int targetUserId,
-    required int currentUserId,
     required AuthRepository authRepository,
+    int? currentUserId,
   }) {
-    if (targetUserId == currentUserId) {
+    final viewerId = SessionUser.userId ?? currentUserId;
+
+    if (viewerId != null && targetUserId == viewerId) {
       openOwnProfile(context);
       return;
     }
@@ -38,9 +46,23 @@ class AppNavigation {
       MaterialPageRoute<void>(
         builder: (_) => UserProfileScreen(
           userId: targetUserId,
-          currentUserId: currentUserId,
+          currentUserId: viewerId ?? 0,
           authRepository: authRepository,
         ),
+      ),
+    );
+  }
+
+  /// باز کردن صفحه یک پست با شناسه.
+  static void openPost({
+    required BuildContext context,
+    required int postId,
+    required AuthRepository authRepository,
+  }) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            PostDetailScreen(postId: postId, authRepository: authRepository),
       ),
     );
   }
