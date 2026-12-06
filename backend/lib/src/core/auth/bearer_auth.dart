@@ -1,11 +1,11 @@
+import 'package:backend/src/core/di/app_services.dart';
 import 'package:backend/src/features/auth/application/auth_service.dart';
-import 'package:backend/src/features/auth/data/auth_repository.dart';
 import 'package:dart_frog/dart_frog.dart';
 
 /// سرویس احراز هویت مشترک برای همه‌ی مسیرها.
 ///
-/// به‌جای ساختن AuthService در هر فایل مسیر، از همین نمونه استفاده کنید.
-final sharedAuthService = AuthService(AuthRepository());
+/// از نقطه‌ی ترکیب سرویس‌ها (AppServices) گرفته می‌شود.
+final sharedAuthService = appServices.authService;
 
 const _defaultMissingTokenMessage =
     'برای انجام این عملیات ابتدا وارد حساب کاربری شوید.';
