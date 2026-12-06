@@ -36,20 +36,16 @@ String? bearerTokenOf(Request request, {String? malformedMessage}) {
   return parts[1];
 }
 
-/// اطلاعات کامل کاربر واردشده را برمی‌گرداند (همان خروجی سرویس احراز هویت).
+/// اطلاعات کامل کاربر واردشده را برمی‌گرداند.
 ///
-/// اگر کاربر وارد نشده باشد یا توکن معتبر نباشد، AuthException (۴۰۱) پرتاب می‌شود.
-/// پیام‌ها را می‌توان برای هر مسیر اختصاصی کرد تا پاسخ‌های قبلی همان مسیر حفظ شوند.
-Future<Map<String, dynamic>> requireCurrentUser(
-  RequestContext context, {
+/// نسخه‌ی روی Request برای تست و نسخه‌ی روی RequestContext برای مسیرها.
+Future<Map<String, dynamic>> requireCurrentUserFor(
+  Request request, {
   String? missingTokenMessage,
   String? malformedTokenMessage,
   String? invalidUserMessage,
 }) async {
-  final token = bearerTokenOf(
-    context.request,
-    malformedMessage: malformedTokenMessage,
-  );
+  final token = bearerTokenOf(request, malformedMessage: malformedTokenMessage);
 
   if (token == null) {
     throw AuthException(
@@ -66,17 +62,30 @@ Future<Map<String, dynamic>> requireCurrentUser(
   return user;
 }
 
-/// شناسه‌ی کاربر واردشده را برمی‌گرداند.
-///
-/// اگر کاربر وارد نشده باشد یا توکن معتبر نباشد، AuthException (۴۰۱) پرتاب می‌شود.
-Future<int> requireUserId(
+/// نسخه‌ی مسیرها برای [requireCurrentUserFor].
+Future<Map<String, dynamic>> requireCurrentUser(
   RequestContext context, {
   String? missingTokenMessage,
   String? malformedTokenMessage,
   String? invalidUserMessage,
+}) {
+  return requireCurrentUserFor(
+    context.request,
+    missingTokenMessage: missingTokenMessage,
+    malformedTokenMessage: malformedTokenMessage,
+    invalidUserMessage: invalidUserMessage,
+  );
+}
+
+/// شناسه‌ی کاربر واردشده را برمی‌گرداند؛ در نبود یا خرابی توکن AuthException (۴۰۱) پرتاب می‌شود.
+Future<int> requireUserIdFor(
+  Request request, {
+  String? missingTokenMessage,
+  String? malformedTokenMessage,
+  String? invalidUserMessage,
 }) async {
-  final user = await requireCurrentUser(
-    context,
+  final user = await requireCurrentUserFor(
+    request,
     missingTokenMessage: missingTokenMessage,
     malformedTokenMessage: malformedTokenMessage,
     invalidUserMessage: invalidUserMessage,
@@ -85,17 +94,37 @@ Future<int> requireUserId(
   return userIdFromUser(user, invalidMessage: invalidUserMessage);
 }
 
+/// نسخه‌ی مسیرها برای [requireUserIdFor].
+Future<int> requireUserId(
+  RequestContext context, {
+  String? missingTokenMessage,
+  String? malformedTokenMessage,
+  String? invalidUserMessage,
+}) {
+  return requireUserIdFor(
+    context.request,
+    missingTokenMessage: missingTokenMessage,
+    malformedTokenMessage: malformedTokenMessage,
+    invalidUserMessage: invalidUserMessage,
+  );
+}
+
 /// شناسه‌ی کاربر در صورت ورود برمی‌گرداند؛ برای مسیرهای عمومی که نمای ویژه‌ی کاربر دارند.
 ///
 /// اگر هدری نباشد null برمی‌گرداند. اگر هدر باشد ولی معتبر نباشد، AuthException پرتاب می‌شود.
-Future<int?> optionalUserId(RequestContext context) async {
-  final token = bearerTokenOf(context.request);
+Future<int?> optionalUserIdFor(Request request) async {
+  final token = bearerTokenOf(request);
 
   if (token == null) return null;
 
   final user = await sharedAuthService.getCurrentUser(token);
 
   return userIdFromUser(user);
+}
+
+/// نسخه‌ی مسیرها برای [optionalUserIdFor].
+Future<int?> optionalUserId(RequestContext context) {
+  return optionalUserIdFor(context.request);
 }
 
 /// شناسه‌ی عددی کاربر را از خروجی سرویس احراز هویت استخراج و اعتبارسنجی می‌کند.
