@@ -134,10 +134,10 @@ class AuthRepository {
     }
 
     final body = <String, dynamic>{
-      if (username != null) 'username': username,
-      if (displayName != null) 'display_name': displayName,
+      'username': ?username,
+      'display_name': ?displayName,
       if (updateBio) 'bio': bio,
-      if (isPrivate != null) 'is_private': isPrivate,
+      'is_private': ?isPrivate,
     };
 
     if (body.isEmpty) {

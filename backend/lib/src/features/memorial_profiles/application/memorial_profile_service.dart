@@ -1,6 +1,5 @@
-import 'package:shamsi_date/shamsi_date.dart';
-
 import 'package:backend/src/features/memorial_profiles/data/memorial_profile_repository.dart';
+import 'package:shamsi_date/shamsi_date.dart';
 
 /// Handles application rules for memorial profiles.
 class MemorialProfileService {

@@ -200,12 +200,9 @@ class _MemorialProfileDetailScreenState
               title: const Text('نسبت شما با این عزیز چیست؟'),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
-                children: relationships.entries.map((entry) {
-                  return RadioListTile<String>(
-                    value: entry.key,
+                children: [
+                  RadioGroup<String>(
                     groupValue: selected,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(entry.value),
                     onChanged: (value) {
                       if (value == null) return;
 
@@ -213,8 +210,18 @@ class _MemorialProfileDetailScreenState
                         selected = value;
                       });
                     },
-                  );
-                }).toList(),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: relationships.entries.map((entry) {
+                        return RadioListTile<String>(
+                          value: entry.key,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(entry.value),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ],
               ),
               actions: [
                 TextButton(

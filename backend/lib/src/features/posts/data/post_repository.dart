@@ -252,9 +252,9 @@ class PostRepository {
   Future<List<Map<String, dynamic>>> getOwnPosts({
     required int userId,
     required int limit,
+    required bool cursorPublishedAtIsNull,
     int? cursorPostId,
     DateTime? cursorPublishedAt,
-    required bool cursorPublishedAtIsNull,
   }) async {
     final result = await database.execute(
       Sql.named('''
@@ -338,9 +338,9 @@ class PostRepository {
     required int targetUserId,
     required int currentUserId,
     required int limit,
+    required bool cursorPublishedAtIsNull,
     int? cursorPostId,
     DateTime? cursorPublishedAt,
-    required bool cursorPublishedAtIsNull,
   }) async {
     final result = await database.execute(
       Sql.named('''

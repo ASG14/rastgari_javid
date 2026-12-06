@@ -52,10 +52,11 @@ Future<Response> onRequest(RequestContext context) async {
       body: {'error': error.message},
     );
   } catch (error, stackTrace) {
-    stderr.writeln('========== USER PROFILE AUTH ERROR ==========');
-    stderr.writeln('Error: $error');
-    stderr.writeln('StackTrace: $stackTrace');
-    stderr.writeln('=============================================');
+    stderr
+      ..writeln('========== USER PROFILE AUTH ERROR ==========')
+      ..writeln('Error: $error')
+      ..writeln('StackTrace: $stackTrace')
+      ..writeln('=============================================');
 
     return Response.json(
       statusCode: 500,
@@ -167,10 +168,11 @@ Future<Response> onRequest(RequestContext context) async {
       body: {'error': error.message},
     );
   } catch (error, stackTrace) {
-    stderr.writeln('========== USER PROFILE ERROR ==========');
-    stderr.writeln('Error: $error');
-    stderr.writeln('StackTrace: $stackTrace');
-    stderr.writeln('========================================');
+    stderr
+      ..writeln('========== USER PROFILE ERROR ==========')
+      ..writeln('Error: $error')
+      ..writeln('StackTrace: $stackTrace')
+      ..writeln('========================================');
 
     return Response.json(
       statusCode: 500,

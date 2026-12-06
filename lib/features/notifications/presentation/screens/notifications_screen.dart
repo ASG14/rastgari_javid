@@ -202,7 +202,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
       case _NotificationFilter.empathy:
         return _notifications
-            .where((item) => item is PostLikeNotification)
+            .whereType<PostLikeNotification>()
             .toList();
 
       case _NotificationFilter.conversations:

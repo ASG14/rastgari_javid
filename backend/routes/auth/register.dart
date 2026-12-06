@@ -1,6 +1,7 @@
 import 'dart:io';
-import 'package:backend/src/features/auth/application/auth_service.dart';
+
 import 'package:backend/src/core/di/app_services.dart';
+import 'package:backend/src/features/auth/application/auth_service.dart';
 import 'package:dart_frog/dart_frog.dart';
 
 final _authService = appServices.authService;

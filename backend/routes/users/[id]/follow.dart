@@ -14,7 +14,7 @@ Future<Response> onRequest(
 ) async {
   final method = context.request.method.value;
 
-  print(
+  developer.log(
     '========== FOLLOW ROUTE HIT: $method | USER ID: $id ==========',
   );
 
@@ -74,37 +74,37 @@ Future<Response> onRequest(
             targetUserId: targetUserId,
           );
 
-    print('========== FOLLOW ROUTE SUCCESS ==========');
-    print('ACTOR USER ID: $actorUserId');
-    print('TARGET USER ID: $targetUserId');
-    print('RESULT: $result');
-    print('==========================================');
+    developer.log('========== FOLLOW ROUTE SUCCESS ==========');
+    developer.log('ACTOR USER ID: $actorUserId');
+    developer.log('TARGET USER ID: $targetUserId');
+    developer.log('RESULT: $result');
+    developer.log('==========================================');
 
     return Response.json(body: result);
   } on AuthException catch (error) {
-    print('========== FOLLOW AUTH ERROR ==========');
-    print('ERROR: $error');
-    print('=======================================');
+    developer.log('========== FOLLOW AUTH ERROR ==========');
+    developer.log('ERROR: $error');
+    developer.log('=======================================');
 
     return Response.json(
       statusCode: error.statusCode,
       body: {'error': error.message},
     );
   } on UserRelationshipException catch (error) {
-    print('========== FOLLOW RELATIONSHIP ERROR ==========');
-    print('ERROR: $error');
-    print('STATUS CODE: ${error.statusCode}');
-    print('===============================================');
+    developer.log('========== FOLLOW RELATIONSHIP ERROR ==========');
+    developer.log('ERROR: $error');
+    developer.log('STATUS CODE: ${error.statusCode}');
+    developer.log('===============================================');
 
     return Response.json(
       statusCode: error.statusCode,
       body: {'error': error.message},
     );
   } catch (error, stackTrace) {
-    print('========== FOLLOW BACKEND ERROR ==========');
-    print('ERROR: $error');
-    print('STACK TRACE: $stackTrace');
-    print('==========================================');
+    developer.log('========== FOLLOW BACKEND ERROR ==========');
+    developer.log('ERROR: $error');
+    developer.log('STACK TRACE: $stackTrace');
+    developer.log('==========================================');
 
     developer.log(
       'User follow relationship request failed',

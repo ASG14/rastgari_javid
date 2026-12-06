@@ -32,13 +32,15 @@ typedef PageFetcher<T> = Future<PageResult<T>> Function(String? cursor);
 /// نمونه‌ی آن را داخل State نگه دارید و با ListenableBuilder به آن گوش دهید.
 class PaginatedController<T> extends ChangeNotifier {
   PaginatedController({
-    required PageFetcher<T> fetchPage,
-    required Object? Function(T item) idOf,
-  }) : _fetchPage = fetchPage,
-       _idOf = idOf;
+    required this.fetchPage,
+    required this.idOf,
+  });
 
-  final PageFetcher<T> _fetchPage;
-  final Object? Function(T item) _idOf;
+  /// تابع دریافت یک صفحه از سرور.
+  final PageFetcher<T> fetchPage;
+
+  /// شناسه‌ی یکتای هر آیتم برای حذف تکراری‌ها.
+  final Object? Function(T item) idOf;
 
   List<T> _items = <T>[];
   String? _nextCursor;
@@ -72,7 +74,7 @@ class PaginatedController<T> extends ChangeNotifier {
     _safeNotify();
 
     try {
-      final page = await _fetchPage(null);
+      final page = await fetchPage(null);
 
       if (!_isCurrent(generation)) return;
 
@@ -107,7 +109,7 @@ class PaginatedController<T> extends ChangeNotifier {
     _safeNotify();
 
     try {
-      final page = await _fetchPage(cursor);
+      final page = await fetchPage(cursor);
 
       if (!_isCurrent(generation)) return;
 
@@ -154,11 +156,11 @@ class PaginatedController<T> extends ChangeNotifier {
   bool _isCurrent(int generation) => !_disposed && generation == _generation;
 
   List<T> _dedupe(List<T> incoming, List<T> existing) {
-    final seen = existing.map(_idOf).toSet();
+    final seen = existing.map(idOf).toSet();
     final result = <T>[...existing];
 
     for (final item in incoming) {
-      if (seen.add(_idOf(item))) {
+      if (seen.add(idOf(item))) {
         result.add(item);
       }
     }
