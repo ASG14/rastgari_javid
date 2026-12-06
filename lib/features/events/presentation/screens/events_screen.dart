@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
+
 class EventsScreen extends StatelessWidget {
   const EventsScreen({super.key});
 
@@ -9,7 +11,7 @@ class EventsScreen extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpacing.s7),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -18,9 +20,9 @@ class EventsScreen extends StatelessWidget {
               size: 64,
               color: theme.colorScheme.primary,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s5),
             Text('رویدادها', style: theme.textTheme.headlineSmall),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s3),
             Text(
               'رویدادهای مرتبط با مؤسسه در این بخش نمایش داده خواهند شد.',
               textAlign: TextAlign.center,

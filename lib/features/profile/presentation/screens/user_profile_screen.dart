@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
+
 import '../../../../app/navigation/app_navigation.dart';
 import '../../../../core/session/session_user.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -454,8 +456,8 @@ class _UserProfileScreenState extends State<UserProfileScreen>
         onPressed: _isUpdatingRelationship ? null : _handleRelationshipAction,
         icon: _isUpdatingRelationship
             ? const SizedBox(
-                width: 17,
-                height: 17,
+                width: AppSpacing.s5,
+                height: AppSpacing.s5,
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
             : Icon(icon, size: 19),
@@ -464,7 +466,7 @@ class _UserProfileScreenState extends State<UserProfileScreen>
           foregroundColor: outlined ? colors.onSurface : colors.onPrimary,
           backgroundColor: outlined ? null : colors.primary,
           side: BorderSide(color: outlined ? colors.outline : colors.primary),
-          padding: const EdgeInsets.symmetric(vertical: 13),
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
           shape: const StadiumBorder(),
         ),
       ),
@@ -517,7 +519,12 @@ class _UserProfileScreenState extends State<UserProfileScreen>
       emptyIcon: Icons.article_outlined,
       emptyTitle: 'هنوز نوشته‌ای منتشر نشده است',
       itemCount: _posts.length,
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s4,
+        AppSpacing.s4,
+        AppSpacing.s4,
+        AppSpacing.s7,
+      ),
       itemBuilder: (context, index) {
         final post = _posts[index];
 
@@ -564,7 +571,7 @@ class _UserProfileScreenState extends State<UserProfileScreen>
       emptyTitle: 'هنوز پروفایل یادبودی ثبت نشده است',
       itemCount: _memorialProfiles.length,
       separatorHeight: 10,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpacing.s4),
       itemBuilder: (context, index) {
         final memorial = _memorialProfiles[index];
 
@@ -599,7 +606,12 @@ class _UserProfileScreenState extends State<UserProfileScreen>
       bio: _profile?['bio']?.toString(),
       stats: _buildStats(),
       action: _isOwnProfile ? null : _buildRelationshipButton(),
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s6,
+        AppSpacing.s6,
+        AppSpacing.s6,
+        0,
+      ),
     );
   }
 

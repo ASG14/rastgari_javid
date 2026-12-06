@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
+
 import '../../../auth/data/auth_repository.dart';
 import '../../data/user_profile_repository.dart';
 import '../widgets/user_connection_card.dart';
@@ -154,7 +156,7 @@ class _UserConnectionsScreenState extends State<UserConnectionsScreen> {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(28),
+        padding: const EdgeInsets.all(AppSpacing.s8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -163,7 +165,7 @@ class _UserConnectionsScreenState extends State<UserConnectionsScreen> {
               size: 48,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s4),
             Text(message, textAlign: TextAlign.center),
           ],
         ),
@@ -174,23 +176,23 @@ class _UserConnectionsScreenState extends State<UserConnectionsScreen> {
   Widget _buildErrorState() {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpacing.s7),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(Icons.cloud_off_outlined, size: 44),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s4),
             const Text(
               'دریافت فهرست کاربران ناموفق بود.',
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s3),
             Text(
               _error ?? '',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s4),
             FilledButton.icon(
               onPressed: _loadConnections,
               icon: const Icon(Icons.refresh_rounded),
@@ -226,11 +228,12 @@ class _UserConnectionsScreenState extends State<UserConnectionsScreen> {
                 child: ListView.separated(
                   controller: _scrollController,
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(AppSpacing.s5),
                   itemCount:
                       _users.length +
                       (_isLoadingMore || _hasMore || _error != null ? 1 : 0),
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(height: AppSpacing.s4),
                   itemBuilder: (context, index) {
                     if (index == _users.length) {
                       if (_error != null) {
@@ -246,7 +249,7 @@ class _UserConnectionsScreenState extends State<UserConnectionsScreen> {
                       }
 
                       return const Padding(
-                        padding: EdgeInsets.all(16),
+                        padding: EdgeInsets.all(AppSpacing.s5),
                         child: Center(child: CircularProgressIndicator()),
                       );
                     }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
+
 import '../../../../app/navigation/app_navigation.dart';
 import '../../../../core/ui/app_date_format.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -274,9 +276,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       height: 58,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s5,
+          vertical: AppSpacing.s3,
+        ),
         itemCount: filters.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s3),
         itemBuilder: (context, index) {
           final (filter, label) = filters[index];
 
@@ -298,7 +303,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final theme = Theme.of(context);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s5,
+        AppSpacing.s5,
+        AppSpacing.s5,
+        AppSpacing.s3,
+      ),
       child: Row(
         children: [
           Expanded(
@@ -309,7 +319,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
             child: Text(
               label,
               style: theme.textTheme.labelMedium?.copyWith(
@@ -405,18 +415,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (_errorMessage != null) {
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpacing.s7),
         children: [
           const SizedBox(height: 100),
           const Icon(Icons.cloud_off_outlined, size: 48),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.s5),
           const Text(
             'دریافت اعلان‌ها ناموفق بود.',
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s3),
           Text(_errorMessage!, textAlign: TextAlign.center),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.s5),
           Center(
             child: FilledButton.icon(
               onPressed: _loadNotifications,
@@ -440,7 +450,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpacing.s7),
         children: [
           const SizedBox(height: 100),
           Icon(
@@ -448,7 +458,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             size: 64,
             color: Theme.of(context).colorScheme.primary,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.s5),
           Text(
             message,
             textAlign: TextAlign.center,
@@ -460,7 +470,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: AppSpacing.s5),
       children: _buildNotificationItems(notifications),
     );
   }

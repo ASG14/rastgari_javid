@@ -33,8 +33,7 @@ Future<Response> onRequest(
   try {
     userId = await requireUserId(
       context,
-      missingTokenMessage:
-          'برای تغییر وضعیت اعلان باید وارد حساب کاربری شوید.',
+      missingTokenMessage: 'برای تغییر وضعیت اعلان باید وارد حساب کاربری شوید.',
       malformedTokenMessage: 'توکن احراز هویت معتبر نیست.',
       invalidUserMessage: 'اطلاعات کاربر معتبر نیست.',
     );

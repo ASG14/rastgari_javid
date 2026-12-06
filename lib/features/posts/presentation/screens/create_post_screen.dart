@@ -109,10 +109,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s5,
+          AppSpacing.s5,
+          AppSpacing.s5,
+          AppSpacing.s9,
+        ),
         children: [
           Container(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(AppSpacing.s6),
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topRight,
@@ -122,7 +127,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   colors.surfaceContainerHighest,
                 ],
               ),
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: AppRadius.r6All,
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -132,7 +137,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   height: 48,
                   decoration: BoxDecoration(
                     color: colors.surface.withValues(alpha: 0.8),
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: AppRadius.r4All,
                   ),
                   child: Icon(
                     Icons.edit_note_rounded,
@@ -140,7 +145,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     size: 28,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.s4),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,7 +156,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: AppSpacing.s3),
                       Text(
                         'گاهی نوشتن از احساسات و خاطره‌ها، راهی برای ارتباط و همراهی با دیگران است.',
                         style: theme.textTheme.bodyMedium?.copyWith(
@@ -165,14 +170,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpacing.s7),
           Text(
             'متن نوشته',
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s4),
           TextField(
             controller: _contentController,
             enabled: !_isSubmitting,
@@ -195,25 +200,23 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               alignLabelWithHint: true,
               filled: true,
               fillColor: colors.surface,
-              contentPadding: const EdgeInsets.all(18),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
+              contentPadding: const EdgeInsets.all(AppSpacing.s6),
+              border: OutlineInputBorder(borderRadius: AppRadius.r5All),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: AppRadius.r5All,
                 borderSide: BorderSide(color: colors.outlineVariant),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: AppRadius.r5All,
                 borderSide: BorderSide(color: colors.primary, width: 1.5),
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s3),
           Row(
             children: [
               Icon(Icons.public_rounded, size: 18, color: colors.primary),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s3),
               Expanded(
                 child: Text(
                   'این نوشته به‌صورت عمومی منتشر می‌شود.',
@@ -225,12 +228,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             ],
           ),
           if (_errorMessage != null) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s5),
             Container(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(AppSpacing.s5),
               decoration: BoxDecoration(
                 color: colors.errorContainer,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: AppRadius.r4All,
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -239,7 +242,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     Icons.error_outline_rounded,
                     color: colors.onErrorContainer,
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppSpacing.s4),
                   Expanded(
                     child: Text(
                       _errorMessage!,
@@ -252,32 +255,28 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               ),
             ),
           ],
-          const SizedBox(height: 22),
+          const SizedBox(height: AppSpacing.s7),
           SizedBox(
             height: 54,
             child: FilledButton.icon(
               onPressed: _isSubmitting || content.isEmpty ? null : _submitPost,
               icon: _isSubmitting
                   ? const SizedBox(
-                      width: 20,
-                      height: 20,
+                      width: AppSpacing.s6,
+                      height: AppSpacing.s6,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.send_rounded),
               label: Text(
                 _isSubmitting ? 'در حال انتشار...' : 'انتشار نوشته',
-                style: AppTypography.t8.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+                style: AppTypography.t8.copyWith(fontWeight: FontWeight.w700),
               ),
               style: FilledButton.styleFrom(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: AppRadius.r4All),
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s4),
           Text(
             'پیش از انتشار، مطمئن شو که متن نوشته اطلاعات خصوصی دیگران را افشا نمی‌کند.',
             textAlign: TextAlign.center,

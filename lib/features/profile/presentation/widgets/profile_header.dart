@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
+
 class ProfileHeader extends StatelessWidget {
   const ProfileHeader({
     super.key,
@@ -9,7 +11,12 @@ class ProfileHeader extends StatelessWidget {
     required this.stats,
     this.bio,
     this.action,
-    this.padding = const EdgeInsets.fromLTRB(20, 20, 20, 0),
+    this.padding = const EdgeInsets.fromLTRB(
+      AppSpacing.s6,
+      AppSpacing.s6,
+      AppSpacing.s6,
+      0,
+    ),
     this.emptyBioMessage,
   });
 
@@ -45,7 +52,7 @@ class ProfileHeader extends StatelessWidget {
                 foregroundColor: colors.onPrimaryContainer,
                 child: const Icon(Icons.person_rounded, size: 42),
               ),
-              const SizedBox(width: 15),
+              const SizedBox(width: AppSpacing.s5),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -58,7 +65,7 @@ class ProfileHeader extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       '@$username',
                       textDirection: TextDirection.ltr,
@@ -66,7 +73,7 @@ class ProfileHeader extends StatelessWidget {
                         color: colors.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpacing.s3),
                     _PrivacyLabel(isPrivate: isPrivate),
                   ],
                 ),
@@ -75,7 +82,7 @@ class ProfileHeader extends StatelessWidget {
           ),
 
           if (hasBio || normalizedEmptyMessage.isNotEmpty) ...[
-            const SizedBox(height: 18),
+            const SizedBox(height: AppSpacing.s6),
             Text(
               hasBio ? normalizedBio : normalizedEmptyMessage,
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -85,13 +92,16 @@ class ProfileHeader extends StatelessWidget {
             ),
           ],
 
-          const SizedBox(height: 22),
+          const SizedBox(height: AppSpacing.s7),
 
           stats,
 
-          if (action != null) ...[const SizedBox(height: 22), action!],
+          if (action != null) ...[
+            const SizedBox(height: AppSpacing.s7),
+            action!,
+          ],
 
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpacing.s6),
 
           Divider(
             height: 1,
@@ -113,10 +123,13 @@ class _PrivacyLabel extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s4,
+        vertical: AppSpacing.s3,
+      ),
       decoration: BoxDecoration(
         color: colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: AppRadius.r5All,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -126,7 +139,7 @@ class _PrivacyLabel extends StatelessWidget {
             size: 15,
             color: colors.onSurfaceVariant,
           ),
-          const SizedBox(width: 5),
+          const SizedBox(width: AppSpacing.s2),
           Text(
             isPrivate ? 'حساب خصوصی' : 'حساب عمومی',
             style: Theme.of(context).textTheme.labelSmall?.copyWith(

@@ -6,7 +6,6 @@ import 'package:backend/src/features/users/application/user_connection_query_ser
 import 'package:backend/src/features/users/data/user_connection_query_repository.dart';
 import 'package:dart_frog/dart_frog.dart';
 
-
 final _connectionService = UserConnectionQueryService(
   UserConnectionQueryRepository(),
 );

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
+
 import '../../../auth/data/auth_repository.dart';
 import '../../../auth/models/auth_user.dart';
 import '../../../../app/navigation/app_navigation.dart';
@@ -133,21 +135,21 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
 
     if (_feed.isLoadingMore) {
       return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 24),
+        padding: EdgeInsets.symmetric(vertical: AppSpacing.s7),
         child: Center(child: CircularProgressIndicator()),
       );
     }
 
     if (_feed.loadMoreError != null) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 20),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s6),
         child: Column(
           children: [
             Text(
               'دریافت نوشته‌های بعدی ناموفق بود.',
               style: theme.textTheme.bodyMedium?.copyWith(color: colors.error),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.s4),
             OutlinedButton.icon(
               onPressed: _loadMorePosts,
               icon: const Icon(Icons.refresh_rounded),
@@ -160,7 +162,7 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
 
     if (_hasMore) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s5),
         child: Center(
           child: OutlinedButton(
             onPressed: _loadMorePosts,
@@ -171,7 +173,7 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
     }
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 24),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s7),
       child: Center(
         child: Text(
           'به پایان نوشته‌ها رسیدید',
@@ -202,10 +204,15 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
         child: ListView(
           controller: _scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s5,
+            AppSpacing.s4,
+            AppSpacing.s5,
+            AppSpacing.s7,
+          ),
           children: [
             _buildWelcomeCard(context),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpacing.s7),
             Row(
               children: [
                 Container(
@@ -213,10 +220,10 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
                   height: 24,
                   decoration: BoxDecoration(
                     color: colors.primary,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: AppRadius.r2All,
                   ),
                 ),
-                const SizedBox(width: 9),
+                const SizedBox(width: AppSpacing.s3),
                 Text(
                   'تازه‌ترین نوشته‌ها',
                   style: theme.textTheme.titleLarge?.copyWith(
@@ -231,9 +238,9 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.s5),
             _buildScopeSelector(context),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.s5),
             if (_isLoading)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 56),
@@ -284,7 +291,7 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
             onTap: () => _selectScope(PostFeedScope.following),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.s4),
         Expanded(
           child: _ScopeTile(
             icon: Icons.public_rounded,
@@ -302,14 +309,14 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
     final colors = theme.colorScheme;
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpacing.s6),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
           colors: [colors.primaryContainer, colors.surfaceContainerHighest],
         ),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: AppRadius.r6All,
         border: Border.all(color: colors.primary.withValues(alpha: 0.08)),
       ),
       child: Column(
@@ -322,7 +329,7 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
                 height: 42,
                 decoration: BoxDecoration(
                   color: colors.surface.withValues(alpha: 0.8),
-                  borderRadius: BorderRadius.circular(15),
+                  borderRadius: AppRadius.r4All,
                 ),
                 child: Icon(
                   Icons.spa_outlined,
@@ -330,7 +337,7 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
                   size: 24,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s4),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -341,7 +348,7 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       'فضایی برای شنیدن و همراهی',
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -353,7 +360,7 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: AppSpacing.s7),
           Text(
             'سلام ${widget.user.displayName}،',
             style: theme.textTheme.headlineSmall?.copyWith(
@@ -361,7 +368,7 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
               height: 1.5,
             ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: AppSpacing.s2),
           Text(
             'اینجا جایی است برای خاطره‌ها، تجربه‌ها و همراهی با یکدیگر.',
             style: theme.textTheme.bodyMedium?.copyWith(
@@ -379,18 +386,21 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
     final colors = theme.colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 12),
+      padding: const EdgeInsets.symmetric(
+        vertical: AppSpacing.s10,
+        horizontal: AppSpacing.s4,
+      ),
       child: Column(
         children: [
           Icon(Icons.cloud_off_outlined, size: 48, color: colors.error),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s4),
           Text(
             'دریافت نوشته‌ها ناموفق بود',
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s3),
           Text(
             _errorMessage ?? 'خطای نامشخص',
             textAlign: TextAlign.center,
@@ -399,7 +409,7 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
               height: 1.7,
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpacing.s6),
           FilledButton.icon(
             onPressed: _loadPosts,
             icon: const Icon(Icons.refresh_rounded),
@@ -419,7 +429,7 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
       child: Column(
         children: [
           Icon(Icons.forum_outlined, size: 48, color: colors.primary),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s4),
           Text(
             _scope == PostFeedScope.following
                 ? 'هنوز نوشته‌ای از دوستان شما منتشر نشده است'
@@ -428,7 +438,7 @@ class _PostFeedScreenState extends State<PostFeedScreen> {
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s3),
           Text(
             'وقتی نوشته‌های عمومی منتشر شوند، اینجا نمایش داده می‌شوند.',
             textAlign: TextAlign.center,
@@ -468,15 +478,15 @@ class _ScopeTile extends StatelessWidget {
 
     return Material(
       color: selected ? colors.primaryContainer : colors.surface,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: AppRadius.r5All,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: AppRadius.r5All,
         child: Container(
           height: 56,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: AppRadius.r5All,
             border: Border.all(
               color: selected
                   ? colors.primary.withValues(alpha: 0.4)
@@ -487,7 +497,7 @@ class _ScopeTile extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icon, size: 19, color: foreground),
-              const SizedBox(width: 7),
+              const SizedBox(width: AppSpacing.s3),
               Flexible(
                 child: Text(
                   label,

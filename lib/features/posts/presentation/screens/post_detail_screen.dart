@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
+
 import '../../../../app/navigation/app_navigation.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../data/posts_repository.dart';
@@ -88,23 +90,23 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     if (_errorMessage != null || post == null) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSpacing.s7),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(Icons.cloud_off_outlined, size: 44),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s4),
               const Text(
                 'دریافت نوشته ناموفق بود.',
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s3),
               Text(
                 _errorMessage ?? '',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s4),
               FilledButton.icon(
                 onPressed: _loadPost,
                 icon: const Icon(Icons.refresh_rounded),
@@ -117,7 +119,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s5,
+        AppSpacing.s4,
+        AppSpacing.s5,
+        AppSpacing.s7,
+      ),
       children: [
         PostCard(
           post: post,

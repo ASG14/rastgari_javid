@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
+
 import '../../models/memorial_profile.dart';
 
 class MemorialProfileCard extends StatelessWidget {
@@ -69,13 +71,13 @@ class MemorialProfileCard extends StatelessWidget {
       color: colors.surfaceContainerLow,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: AppRadius.r5All,
         side: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.65)),
       ),
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(AppSpacing.s5),
           child: Row(
             children: [
               Container(
@@ -83,7 +85,7 @@ class MemorialProfileCard extends StatelessWidget {
                 height: 62,
                 decoration: BoxDecoration(
                   color: colors.primaryContainer,
-                  borderRadius: BorderRadius.circular(17),
+                  borderRadius: AppRadius.r4All,
                 ),
                 child: Icon(
                   Icons.favorite_rounded,
@@ -91,7 +93,7 @@ class MemorialProfileCard extends StatelessWidget {
                   size: 30,
                 ),
               ),
-              const SizedBox(width: 13),
+              const SizedBox(width: AppSpacing.s4),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -104,7 +106,7 @@ class MemorialProfileCard extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(height: 7),
+                    const SizedBox(height: AppSpacing.s3),
                     Text(
                       _buildRelationshipText(),
                       maxLines: 2,
@@ -114,7 +116,7 @@ class MemorialProfileCard extends StatelessWidget {
                         height: 1.7,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpacing.s3),
                     Row(
                       children: [
                         Icon(
@@ -122,7 +124,7 @@ class MemorialProfileCard extends StatelessWidget {
                           size: 15,
                           color: colors.onSurfaceVariant,
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: AppSpacing.s2),
                         Text(
                           '${profile.membersCount} همراه',
                           style: theme.textTheme.labelSmall?.copyWith(
@@ -134,7 +136,7 @@ class MemorialProfileCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s3),
               Icon(Icons.chevron_left_rounded, color: colors.onSurfaceVariant),
             ],
           ),

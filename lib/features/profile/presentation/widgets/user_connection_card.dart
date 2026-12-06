@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
+
 class UserConnectionCard extends StatelessWidget {
   const UserConnectionCard({
     super.key,
@@ -34,12 +36,15 @@ class UserConnectionCard extends StatelessWidget {
 
     return Material(
       color: colors.surface,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: AppRadius.r4All,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.r4All,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s5,
+            vertical: AppSpacing.s4,
+          ),
           child: Row(
             children: [
               CircleAvatar(
@@ -48,7 +53,7 @@ class UserConnectionCard extends StatelessWidget {
                 foregroundColor: colors.onPrimaryContainer,
                 child: const Icon(Icons.person_rounded, size: 28),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s4),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -61,7 +66,7 @@ class UserConnectionCard extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       '@$_username',
                       textDirection: TextDirection.ltr,
@@ -70,7 +75,7 @@ class UserConnectionCard extends StatelessWidget {
                       ),
                     ),
                     if (isFollowing || isFollowedBy) ...[
-                      const SizedBox(height: 6),
+                      const SizedBox(height: AppSpacing.s3),
                       Wrap(
                         spacing: 6,
                         children: [
@@ -90,7 +95,7 @@ class UserConnectionCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s3),
               Icon(Icons.chevron_left_rounded, color: colors.onSurfaceVariant),
             ],
           ),

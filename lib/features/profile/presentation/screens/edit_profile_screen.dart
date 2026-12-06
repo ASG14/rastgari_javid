@@ -129,7 +129,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       elevation: 0,
       color: colors.surfaceContainerLow,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.s5),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -139,7 +139,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s4),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
               value: _isPrivate,
@@ -161,7 +161,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 _isPrivate ? Icons.lock_outline_rounded : Icons.public_rounded,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s3),
             Text(
               'تغییر این گزینه پس از ذخیره‌سازی اعمال می‌شود.',
               style: theme.textTheme.bodySmall?.copyWith(
@@ -182,7 +182,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         child: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(AppSpacing.s6),
             children: [
               const Center(
                 child: CircleAvatar(
@@ -190,7 +190,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   child: Icon(Icons.person_outline, size: 44),
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.s7),
               TextFormField(
                 controller: _displayNameController,
                 decoration: const InputDecoration(
@@ -203,7 +203,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 maxLength: 100,
                 validator: _validateDisplayName,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s4),
               TextFormField(
                 controller: _usernameController,
                 decoration: const InputDecoration(
@@ -215,7 +215,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 autocorrect: false,
                 validator: _validateUsername,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s5),
               TextFormField(
                 controller: _bioController,
                 decoration: const InputDecoration(
@@ -230,15 +230,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 maxLength: 500,
                 validator: _validateBio,
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.s6),
               _buildPrivacySection(context),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.s7),
               FilledButton.icon(
                 onPressed: _isSaving ? null : _saveProfile,
                 icon: _isSaving
                     ? const SizedBox(
-                        width: 18,
-                        height: 18,
+                        width: AppSpacing.s6,
+                        height: AppSpacing.s6,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.save_outlined),

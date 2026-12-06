@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
+
 import '../../../auth/data/auth_repository.dart';
 import '../../../memorial_profiles/presentation/screens/memorial_profile_form_screen.dart';
 import '../../models/post.dart';
@@ -70,13 +72,13 @@ class _CreateContentScreenState extends State<CreateContentScreen> {
       clipBehavior: Clip.antiAlias,
       color: colors.surfaceContainerLow,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: AppRadius.r6All,
         side: BorderSide(color: colors.outlineVariant),
       ),
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(AppSpacing.s6),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -87,19 +89,19 @@ class _CreateContentScreenState extends State<CreateContentScreen> {
                   height: 58,
                   decoration: BoxDecoration(
                     color: backgroundColor,
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: AppRadius.r5All,
                   ),
                   child: Icon(icon, color: foregroundColor, size: 30),
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: AppSpacing.s6),
               Text(
                 title,
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s3),
               Text(
                 description,
                 style: theme.textTheme.bodyMedium?.copyWith(
@@ -107,7 +109,7 @@ class _CreateContentScreenState extends State<CreateContentScreen> {
                   height: 1.9,
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: AppSpacing.s6),
               Align(
                 alignment: Alignment.centerLeft,
                 child: FilledButton.icon(
@@ -117,8 +119,8 @@ class _CreateContentScreenState extends State<CreateContentScreen> {
                   style: FilledButton.styleFrom(
                     shape: const StadiumBorder(),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 12,
+                      horizontal: AppSpacing.s6,
+                      vertical: AppSpacing.s4,
                     ),
                   ),
                 ),
@@ -137,20 +139,25 @@ class _CreateContentScreenState extends State<CreateContentScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s5,
+          AppSpacing.s6,
+          AppSpacing.s5,
+          AppSpacing.s9,
+        ),
         children: [
           Text(
             'چه چیزی می‌خواهید ثبت کنید؟',
             style: Theme.of(context).textTheme.titleLarge
                 ?.copyWith(fontWeight: FontWeight.w800),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s3),
           Text(
             'یکی از گزینه‌های زیر را انتخاب کنید.',
             style: Theme.of(context).textTheme.bodyMedium
                 ?.copyWith(color: colors.onSurfaceVariant),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: AppSpacing.s7),
           _buildChoiceCard(
             context: context,
             icon: Icons.edit_note_rounded,
@@ -161,7 +168,7 @@ class _CreateContentScreenState extends State<CreateContentScreen> {
             backgroundColor: colors.primaryContainer,
             foregroundColor: colors.onPrimaryContainer,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.s5),
           _buildChoiceCard(
             context: context,
             icon: Icons.favorite_rounded,

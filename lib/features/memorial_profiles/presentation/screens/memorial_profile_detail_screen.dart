@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
+
 import '../../../../core/network/api_client.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../data/memorial_profiles_repository.dart';
@@ -268,12 +270,12 @@ class _MemorialProfileDetailScreenState
     final colors = Theme.of(context).colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 9),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s3),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, size: 20, color: colors.primary),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.s4),
           SizedBox(
             width: 92,
             child: Text(
@@ -302,7 +304,12 @@ class _MemorialProfileDetailScreenState
       onRefresh: _loadProfile,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s6,
+          AppSpacing.s4,
+          AppSpacing.s6,
+          AppSpacing.s10,
+        ),
         children: [
           Center(
             child: Container(
@@ -310,7 +317,7 @@ class _MemorialProfileDetailScreenState
               height: 112,
               decoration: BoxDecoration(
                 color: colors.primaryContainer,
-                borderRadius: BorderRadius.circular(32),
+                borderRadius: AppRadius.r7All,
               ),
               child: Icon(
                 Icons.favorite_rounded,
@@ -319,7 +326,7 @@ class _MemorialProfileDetailScreenState
               ),
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpacing.s6),
           Text(
             profile.fullName,
             textAlign: TextAlign.center,
@@ -328,7 +335,7 @@ class _MemorialProfileDetailScreenState
             ),
           ),
           if (profile.creatorDisplayName != null) ...[
-            const SizedBox(height: 7),
+            const SizedBox(height: AppSpacing.s3),
             Text(
               'ایجادشده توسط ${profile.creatorDisplayName}',
               textAlign: TextAlign.center,
@@ -337,15 +344,13 @@ class _MemorialProfileDetailScreenState
               ),
             ),
           ],
-          const SizedBox(height: 22),
+          const SizedBox(height: AppSpacing.s7),
           Card(
             elevation: 0,
             color: colors.surfaceContainerLow,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
+            shape: RoundedRectangleBorder(borderRadius: AppRadius.r5All),
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpacing.s5),
               child: Column(
                 children: [
                   _buildInformationRow(
@@ -383,20 +388,20 @@ class _MemorialProfileDetailScreenState
           ),
           if (profile.memorialText != null &&
               profile.memorialText!.isNotEmpty) ...[
-            const SizedBox(height: 18),
+            const SizedBox(height: AppSpacing.s6),
             Text(
               'یاد و خاطره',
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.s4),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(AppSpacing.s6),
               decoration: BoxDecoration(
                 color: colors.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: AppRadius.r5All,
               ),
               child: Text(
                 profile.memorialText!,
@@ -405,7 +410,7 @@ class _MemorialProfileDetailScreenState
             ),
           ],
           if (!_isCreator) ...[
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpacing.s7),
             SizedBox(
               height: 52,
               child: _isFollowing
@@ -415,8 +420,8 @@ class _MemorialProfileDetailScreenState
                           : _handleMembershipAction,
                       icon: _isUpdatingMembership
                           ? const SizedBox(
-                              width: 18,
-                              height: 18,
+                              width: AppSpacing.s6,
+                              height: AppSpacing.s6,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.favorite_rounded),
@@ -428,8 +433,8 @@ class _MemorialProfileDetailScreenState
                           : _handleMembershipAction,
                       icon: _isUpdatingMembership
                           ? const SizedBox(
-                              width: 18,
-                              height: 18,
+                              width: AppSpacing.s6,
+                              height: AppSpacing.s6,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.favorite_border_rounded),
@@ -437,7 +442,7 @@ class _MemorialProfileDetailScreenState
                     ),
             ),
             if (_isFollowing && profile.relationship != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s3),
               Text(
                 'نسبت شما: ${_relationshipLabel(profile.relationship)}',
                 textAlign: TextAlign.center,
@@ -463,14 +468,14 @@ class _MemorialProfileDetailScreenState
             : _error != null
             ? Center(
                 child: Padding(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(AppSpacing.s7),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Icon(Icons.cloud_off_outlined, size: 44),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpacing.s4),
                       Text(_error!, textAlign: TextAlign.center),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpacing.s5),
                       FilledButton.icon(
                         onPressed: _loadProfile,
                         icon: const Icon(Icons.refresh_rounded),

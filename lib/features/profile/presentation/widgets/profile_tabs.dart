@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/design/design.dart';
+
 class ProfileTabs extends StatelessWidget {
   const ProfileTabs({
     super.key,

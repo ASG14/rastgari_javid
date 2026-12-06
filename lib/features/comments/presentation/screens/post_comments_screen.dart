@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
+
 import '../../../../app/navigation/app_navigation.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../posts/models/post.dart';
@@ -309,11 +311,16 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
           children: [
             Container(
               width: double.infinity,
-              margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              padding: const EdgeInsets.all(14),
+              margin: const EdgeInsets.fromLTRB(
+                AppSpacing.s5,
+                AppSpacing.s4,
+                AppSpacing.s5,
+                AppSpacing.s3,
+              ),
+              padding: const EdgeInsets.all(AppSpacing.s5),
               decoration: BoxDecoration(
                 color: colors.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: AppRadius.r4All,
                 border: Border.all(color: colors.outlineVariant),
               ),
               child: Text(
@@ -324,7 +331,12 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 8),
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.s5,
+                AppSpacing.s2,
+                AppSpacing.s5,
+                AppSpacing.s3,
+              ),
               child: Row(
                 children: [
                   Text(
@@ -333,15 +345,15 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s3),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 3,
+                      horizontal: AppSpacing.s3,
+                      vertical: AppSpacing.s2,
                     ),
                     decoration: BoxDecoration(
                       color: colors.primaryContainer,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: AppRadius.r5All,
                     ),
                     child: Text(
                       '${_comments.length}',
@@ -379,18 +391,18 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
     if (_errorMessage != null) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSpacing.s7),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(Icons.cloud_off_rounded, size: 42),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s4),
               Text(
                 _errorMessage!,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s4),
               FilledButton.icon(
                 onPressed: _loadComments,
                 icon: const Icon(Icons.refresh_rounded),
@@ -405,7 +417,7 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
     if (_comments.isEmpty) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSpacing.s7),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -414,12 +426,12 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
                 size: 48,
                 color: colors.onSurfaceVariant,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s4),
               Text(
                 'هنوز دیدگاهی ثبت نشده است.',
                 style: theme.textTheme.titleSmall,
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.s2),
               Text(
                 'اولین دیدگاه را شما بنویسید.',
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -436,9 +448,14 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
 
     return ListView.separated(
       controller: _scrollController,
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s5,
+        AppSpacing.s2,
+        AppSpacing.s5,
+        AppSpacing.s5,
+      ),
       itemCount: _comments.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.s4),
       itemBuilder: (context, index) {
         final comment = _comments[index];
         final parent = comment.parentCommentId == null
@@ -446,7 +463,9 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
             : commentsById[comment.parentCommentId];
 
         return Padding(
-          padding: EdgeInsetsDirectional.only(start: comment.isReply ? 22 : 0),
+          padding: EdgeInsetsDirectional.only(
+            start: comment.isReply ? AppSpacing.s7 : 0,
+          ),
           child: KeyedSubtree(
             key: _keyFor(comment.id),
             child: CommentCard(
@@ -473,7 +492,12 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
     return SafeArea(
       top: false,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s5,
+          AppSpacing.s4,
+          AppSpacing.s5,
+          AppSpacing.s4,
+        ),
         decoration: BoxDecoration(
           color: colors.surface,
           border: Border(top: BorderSide(color: colors.outlineVariant)),
@@ -485,7 +509,7 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
               Row(
                 children: [
                   Icon(Icons.reply_rounded, size: 18, color: colors.primary),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpacing.s3),
                   Expanded(
                     child: Text(
                       'در پاسخ به ${replyingTo.author.displayName}',
@@ -503,7 +527,7 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.s2),
             ],
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -525,37 +549,37 @@ class _PostCommentsScreenState extends State<PostCommentsScreen> {
                       filled: true,
                       fillColor: colors.surfaceContainerLow,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: AppRadius.r4All,
                         borderSide: BorderSide(color: colors.outlineVariant),
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: AppRadius.r4All,
                         borderSide: BorderSide(color: colors.outlineVariant),
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: AppRadius.r4All,
                         borderSide: BorderSide(
                           color: colors.primary,
                           width: 1.5,
                         ),
                       ),
                       contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
+                        horizontal: AppSpacing.s5,
+                        vertical: AppSpacing.s4,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s3),
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
+                  padding: const EdgeInsets.only(bottom: AppSpacing.s2),
                   child: IconButton.filled(
                     onPressed: _isSubmitting ? null : _submitComment,
                     tooltip: replyingTo == null ? 'ثبت دیدگاه' : 'ثبت پاسخ',
                     icon: _isSubmitting
                         ? const SizedBox(
-                            width: 20,
-                            height: 20,
+                            width: AppSpacing.s6,
+                            height: AppSpacing.s6,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.send_rounded),

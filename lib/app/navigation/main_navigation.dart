@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/design/design.dart';
+
 import 'widgets/app_bottom_navigation.dart';
 import '../../core/session/session_user.dart';
 import 'app_navigation.dart';
@@ -233,7 +235,12 @@ class _MainNavigationState extends State<MainNavigation> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s6,
+                AppSpacing.s8,
+                AppSpacing.s6,
+                AppSpacing.s6,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -246,14 +253,14 @@ class _MainNavigationState extends State<MainNavigation> {
                       color: colors.onPrimaryContainer,
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: AppSpacing.s5),
                   Text(
                     _user.displayName,
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.s2),
                   Text(
                     '@${_user.username}',
                     textDirection: TextDirection.ltr,
@@ -279,8 +286,8 @@ class _MainNavigationState extends State<MainNavigation> {
               enabled: !_isLoggingOut,
               leading: _isLoggingOut
                   ? const SizedBox(
-                      width: 22,
-                      height: 22,
+                      width: AppSpacing.s7,
+                      height: AppSpacing.s7,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : Icon(Icons.logout_rounded, color: colors.error),
@@ -295,7 +302,7 @@ class _MainNavigationState extends State<MainNavigation> {
                       _logout();
                     },
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s4),
           ],
         ),
       ),
@@ -337,7 +344,7 @@ class _MainNavigationState extends State<MainNavigation> {
                 onNotificationsTap: _openNotifications,
                 onMessagesTap: _openMessages,
               ),
-            const SizedBox(width: 4),
+            const SizedBox(width: AppSpacing.s2),
           ],
         ),
         body: IndexedStack(index: _currentIndex, children: pages),

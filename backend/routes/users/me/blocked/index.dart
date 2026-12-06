@@ -6,7 +6,6 @@ import 'package:backend/src/features/users/application/user_block_query_service.
 import 'package:backend/src/features/users/data/user_block_query_repository.dart';
 import 'package:dart_frog/dart_frog.dart';
 
-
 final _blockQueryService = UserBlockQueryService(
   UserBlockQueryRepository(),
 );

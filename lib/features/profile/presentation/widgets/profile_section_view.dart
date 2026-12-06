@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
+
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/ui/app_state_view.dart';
 
@@ -146,14 +148,14 @@ class ProfileLoadMoreFooter extends StatelessWidget {
 
     if (isLoading) {
       return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 20),
+        padding: EdgeInsets.symmetric(vertical: AppSpacing.s6),
         child: Center(child: CircularProgressIndicator()),
       );
     }
 
     if (errorMessage != null) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
         child: Column(
           children: [
             Text(
@@ -173,7 +175,7 @@ class ProfileLoadMoreFooter extends StatelessWidget {
 
     if (showLoadButton && hasMore) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
         child: Center(
           child: OutlinedButton(
             onPressed: onLoadMore,
@@ -183,6 +185,6 @@ class ProfileLoadMoreFooter extends StatelessWidget {
       );
     }
 
-    return const SizedBox(height: 20);
+    return const SizedBox(height: AppSpacing.s6);
   }
 }

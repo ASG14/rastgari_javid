@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 /// شعاع گوشه‌های استاندارد برنامه: r1 (کم) تا r7 (خیلی گرد).
+///
+/// همه‌ی مقادیر const هستند تا در ویجت‌های const هم قابل استفاده باشند.
 abstract final class AppRadius {
   static const double r1 = 4;
   static const double r2 = 8;
@@ -11,14 +13,14 @@ abstract final class AppRadius {
   static const double r7 = 32;
   static const double rFull = 999;
 
-  static BorderRadius get r1All => BorderRadius.circular(r1);
-  static BorderRadius get r2All => BorderRadius.circular(r2);
-  static BorderRadius get r3All => BorderRadius.circular(r3);
-  static BorderRadius get r4All => BorderRadius.circular(r4);
-  static BorderRadius get r5All => BorderRadius.circular(r5);
-  static BorderRadius get r6All => BorderRadius.circular(r6);
-  static BorderRadius get r7All => BorderRadius.circular(r7);
-  static BorderRadius get fullAll => BorderRadius.circular(rFull);
+  static const BorderRadius r1All = BorderRadius.all(Radius.circular(r1));
+  static const BorderRadius r2All = BorderRadius.all(Radius.circular(r2));
+  static const BorderRadius r3All = BorderRadius.all(Radius.circular(r3));
+  static const BorderRadius r4All = BorderRadius.all(Radius.circular(r4));
+  static const BorderRadius r5All = BorderRadius.all(Radius.circular(r5));
+  static const BorderRadius r6All = BorderRadius.all(Radius.circular(r6));
+  static const BorderRadius r7All = BorderRadius.all(Radius.circular(r7));
+  static const BorderRadius fullAll = BorderRadius.all(Radius.circular(rFull));
 
   // نام‌های قدیمی برای سازگاری.
   static const double sm = r3;
@@ -27,9 +29,9 @@ abstract final class AppRadius {
   static const double xl = r6;
   static const double xxl = r7;
 
-  static BorderRadius get smAll => r3All;
-  static BorderRadius get mdAll => r4All;
-  static BorderRadius get lgAll => r5All;
-  static BorderRadius get xlAll => r6All;
-  static BorderRadius get xxlAll => r7All;
+  static const BorderRadius smAll = r3All;
+  static const BorderRadius mdAll = r4All;
+  static const BorderRadius lgAll = r5All;
+  static const BorderRadius xlAll = r6All;
+  static const BorderRadius xxlAll = r7All;
 }

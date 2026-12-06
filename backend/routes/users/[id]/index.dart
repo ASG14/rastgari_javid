@@ -6,7 +6,6 @@ import 'package:backend/src/features/users/application/user_public_profile_servi
 import 'package:backend/src/features/users/data/user_public_profile_repository.dart';
 import 'package:dart_frog/dart_frog.dart';
 
-
 final _profileService = UserPublicProfileService(
   UserPublicProfileRepository(),
 );

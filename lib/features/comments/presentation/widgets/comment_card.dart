@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
+
 import '../../models/comment.dart';
 
 class CommentCard extends StatelessWidget {
@@ -33,14 +35,14 @@ class CommentCard extends StatelessWidget {
     final author = comment.author;
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpacing.s5),
       decoration: BoxDecoration(
         color: isHighlighted
             ? colors.primaryContainer.withValues(alpha: 0.6)
             : isReplying
             ? colors.primaryContainer.withValues(alpha: 0.25)
             : colors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: AppRadius.r5All,
         border: Border.all(
           color: isHighlighted || isReplying
               ? colors.primary.withValues(alpha: 0.6)
@@ -65,11 +67,11 @@ class CommentCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 11),
+              const SizedBox(width: AppSpacing.s4),
               Expanded(
                 child: InkWell(
                   onTap: onAuthorTap,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: AppRadius.r3All,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -81,7 +83,7 @@ class CommentCard extends StatelessWidget {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: AppSpacing.s2),
                       Text(
                         '@${author.username}',
                         textDirection: TextDirection.ltr,
@@ -91,7 +93,7 @@ class CommentCard extends StatelessWidget {
                           color: colors.onSurfaceVariant,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpacing.s2),
                       Text(
                         timeLabel,
                         style: theme.textTheme.labelSmall?.copyWith(
@@ -104,7 +106,7 @@ class CommentCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s4),
           if (replyToName != null) ...[
             Text(
               'در پاسخ به $replyToName',
@@ -113,13 +115,13 @@ class CommentCard extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 5),
+            const SizedBox(height: AppSpacing.s2),
           ],
           Text(
             comment.content,
             style: theme.textTheme.bodyMedium?.copyWith(height: 1.9),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: AppSpacing.s2),
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: TextButton.icon(

@@ -6,7 +6,6 @@ import 'package:backend/src/features/users/application/user_relationship_service
 import 'package:backend/src/features/users/data/user_relationship_repository.dart';
 import 'package:dart_frog/dart_frog.dart';
 
-
 final _relationshipService = UserRelationshipService(
   UserRelationshipRepository(),
 );

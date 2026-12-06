@@ -65,7 +65,10 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString()), backgroundColor: context.colors.error),
+        SnackBar(
+          content: Text(error.toString()),
+          backgroundColor: context.colors.error,
+        ),
       );
     } finally {
       if (mounted) {
@@ -81,7 +84,7 @@ class _LoginScreenState extends State<LoginScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(AppSpacing.s7),
             child: Form(
               key: _formKey,
               child: Column(
@@ -92,13 +95,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     size: 88,
                     color: context.colors.primary,
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppSpacing.s7),
                   const Text(
                     'خوش آمدی!',
                     textAlign: TextAlign.center,
                     style: AppTypography.t2,
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: AppSpacing.s9),
                   TextFormField(
                     controller: _usernameController,
                     decoration: const InputDecoration(
@@ -114,7 +117,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.s5),
                   TextFormField(
                     controller: _passwordController,
                     obscureText: _obscurePassword,
@@ -143,18 +146,18 @@ class _LoginScreenState extends State<LoginScreen> {
                     },
                     onFieldSubmitted: (_) => _login(),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppSpacing.s7),
                   FilledButton(
                     onPressed: _isLoading ? null : _login,
                     child: _isLoading
                         ? const SizedBox(
-                            height: 22,
-                            width: 22,
+                            height: AppSpacing.s7,
+                            width: AppSpacing.s7,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Text('ورود'),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s4),
                   TextButton(
                     onPressed: _isLoading
                         ? null

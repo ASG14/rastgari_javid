@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
+
 /// کتابخانه‌ی رسانه‌ای مؤسسه.
 ///
 /// فعلاً فقط ساختار و پیام خالی را نمایش می‌دهد. محتوای واقعی در مرحله‌ی
@@ -16,7 +18,7 @@ class MediaLibraryScreen extends StatelessWidget {
       textDirection: TextDirection.rtl,
       child: Center(
         child: Padding(
-          padding: const EdgeInsets.all(28),
+          padding: const EdgeInsets.all(AppSpacing.s8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -25,14 +27,14 @@ class MediaLibraryScreen extends StatelessWidget {
                 size: 56,
                 color: colors.primary,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s5),
               Text(
                 'کتابخانه رسانه‌ای',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s3),
               Text(
                 'پادکست‌ها و ویدیوکست‌های مؤسسه به‌زودی در این بخش نمایش داده می‌شوند.',
                 textAlign: TextAlign.center,

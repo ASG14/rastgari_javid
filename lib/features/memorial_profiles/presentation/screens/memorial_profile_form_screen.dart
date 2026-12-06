@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../../../core/design/design.dart';
+
 import 'package:shamsi_date/shamsi_date.dart';
 
 import '../../../auth/data/auth_repository.dart';
@@ -142,7 +145,7 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
                       const Text(
                         'تاریخ موردنظر را بر اساس تقویم شمسی انتخاب کنید.',
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: AppSpacing.s6),
                       Row(
                         children: [
                           Expanded(
@@ -192,7 +195,7 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
                               },
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpacing.s3),
                           Expanded(
                             flex: 5,
                             child: DropdownButtonFormField<int>(
@@ -243,7 +246,7 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
                               },
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpacing.s3),
                           Expanded(
                             flex: 3,
                             child: DropdownButtonFormField<int>(
@@ -275,15 +278,15 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpacing.s5),
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.all(12),
+                        padding: const EdgeInsets.all(AppSpacing.s4),
                         decoration: BoxDecoration(
                           color: Theme.of(context)
                               .colorScheme
                               .surfaceContainerLow,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: AppRadius.r3All,
                         ),
                         child: Text(
                           '${JalaliDate.toPersianDigits(selectedDay.toString())} '
@@ -489,7 +492,7 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
           ),
         ),
         if (description != null) ...[
-          const SizedBox(height: 5),
+          const SizedBox(height: AppSpacing.s2),
           Text(
             description,
             style: theme.textTheme.bodySmall?.copyWith(
@@ -521,16 +524,19 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
           style: Theme.of(context).textTheme.bodyMedium
               ?.copyWith(fontWeight: FontWeight.w600),
         ),
-        const SizedBox(height: 7),
+        const SizedBox(height: AppSpacing.s3),
         InkWell(
           onTap: _isSaving ? null : onTap,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: AppRadius.r4All,
           child: Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s5,
+              vertical: AppSpacing.s5,
+            ),
             decoration: BoxDecoration(
               border: Border.all(color: colors.outlineVariant),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: AppRadius.r4All,
             ),
             child: Row(
               children: [
@@ -539,7 +545,7 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
                   color: colors.primary,
                   size: 21,
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.s4),
                 Expanded(
                   child: Text(
                     hasValue ? JalaliDate.display(value) : 'انتخاب تاریخ شمسی',
@@ -561,7 +567,7 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 5),
+        const SizedBox(height: AppSpacing.s2),
         Text(
           description,
           style: Theme.of(context).textTheme.bodySmall
@@ -586,13 +592,18 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
           child: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s6,
+                AppSpacing.s4,
+                AppSpacing.s6,
+                AppSpacing.s8,
+              ),
               children: [
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(AppSpacing.s5),
                   decoration: BoxDecoration(
                     color: colors.primaryContainer.withValues(alpha: 0.45),
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: AppRadius.r5All,
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -602,7 +613,7 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
                         color: colors.primary,
                         size: 27,
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppSpacing.s4),
                       Expanded(
                         child: Text(
                           'این صفحه برای ثبت یاد و خاطره عزیزانی است که از میان ما رفته‌اند. اطلاعات را با دقت و احترام وارد کنید.',
@@ -614,13 +625,13 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 26),
+                const SizedBox(height: AppSpacing.s8),
                 _buildSectionTitle(
                   context,
                   'اطلاعات اصلی',
                   description: 'نام و مشخصات اولیه پروفایل یادبود',
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: AppSpacing.s5),
                 TextFormField(
                   controller: _nameController,
                   enabled: !_isSaving,
@@ -635,7 +646,7 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
                   validator: _validateName,
                 ),
                 if (!_isEditing) ...[
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.s5),
                   DropdownButtonFormField<String>(
                     initialValue: _relationship,
                     isExpanded: true,
@@ -657,13 +668,13 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
                           },
                   ),
                 ],
-                const SizedBox(height: 26),
+                const SizedBox(height: AppSpacing.s8),
                 _buildSectionTitle(
                   context,
                   'تاریخ‌های مهم',
                   description: 'تاریخ‌ها را بر اساس تقویم شمسی وارد کنید. ثبت آن‌ها اختیاری است.',
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: AppSpacing.s5),
                 _buildDateField(
                   title: 'تاریخ تولد',
                   description: 'تاریخ تولد عزیز آسمانی',
@@ -671,7 +682,7 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
                   onTap: () => _selectDate(isBirthDate: true),
                   onClear: () => _clearDate(isBirthDate: true),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: AppSpacing.s6),
                 _buildDateField(
                   title: 'تاریخ وفات',
                   description: 'تاریخ درگذشت عزیز آسمانی',
@@ -679,13 +690,13 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
                   onTap: () => _selectDate(isBirthDate: false),
                   onClear: () => _clearDate(isBirthDate: false),
                 ),
-                const SizedBox(height: 26),
+                const SizedBox(height: AppSpacing.s8),
                 _buildSectionTitle(
                   context,
                   'یاد و خاطره',
                   description: 'اطلاعات تکمیلی برای آشنایی و گرامی‌داشت یاد او',
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: AppSpacing.s5),
                 TextFormField(
                   controller: _memorialTextController,
                   enabled: !_isSaving,
@@ -701,7 +712,7 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
                   ),
                   validator: _validateMemorialText,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.s5),
                 TextFormField(
                   controller: _graveAddressController,
                   enabled: !_isSaving,
@@ -717,12 +728,12 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
                   ),
                   validator: _validateGraveAddress,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s4),
                 Container(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(AppSpacing.s5),
                   decoration: BoxDecoration(
                     color: colors.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: AppRadius.r4All,
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -731,7 +742,7 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
                         Icons.info_outline_rounded,
                         color: colors.onSurfaceVariant,
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: AppSpacing.s4),
                       Expanded(
                         child: Text(
                           'امکان افزودن تصویر پس از اتصال زیرساخت بارگذاری رسانه فراهم می‌شود.',
@@ -744,15 +755,15 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: AppSpacing.s8),
                 SizedBox(
                   height: 52,
                   child: FilledButton.icon(
                     onPressed: _isSaving ? null : _save,
                     icon: _isSaving
                         ? const SizedBox(
-                            width: 19,
-                            height: 19,
+                            width: AppSpacing.s6,
+                            height: AppSpacing.s6,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.check_rounded),

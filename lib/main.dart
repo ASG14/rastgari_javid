@@ -104,9 +104,7 @@ class _RastgariJavidAppState extends State<RastgariJavidApp> {
               const SizedBox(height: AppSpacing.s5),
               Text(
                 'در حال بررسی وضعیت ورود...',
-                style: AppTypography.t7.copyWith(
-                  color: colors.textSecondary,
-                ),
+                style: AppTypography.t7.copyWith(color: colors.textSecondary),
               ),
             ],
           ),
@@ -132,9 +130,7 @@ class _RastgariJavidAppState extends State<RastgariJavidApp> {
                   Text(
                     'بررسی وضعیت ورود ناموفق بود.',
                     textAlign: TextAlign.center,
-                    style: AppTypography.t4.copyWith(
-                      color: colors.textPrimary,
-                    ),
+                    style: AppTypography.t4.copyWith(color: colors.textPrimary),
                   ),
                   const SizedBox(height: AppSpacing.s4),
                   Text(

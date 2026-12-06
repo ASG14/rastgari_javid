@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../../../core/design/design.dart';
+
 import 'package:flutter/services.dart';
 
 import '../../../auth/data/auth_repository.dart';
@@ -204,16 +207,16 @@ class _PostCardState extends State<PostCard> {
       color: Colors.transparent,
       child: InkWell(
         onTap: widget.onAuthorTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.r4All,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s1),
           child: Row(
             children: [
               _AuthorAvatar(
                 displayName: author.displayName,
                 avatarUrl: author.avatarUrl,
               ),
-              const SizedBox(width: 11),
+              const SizedBox(width: AppSpacing.s4),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -232,7 +235,7 @@ class _PostCardState extends State<PostCard> {
                           ),
                         ),
                         if (author.isVerified) ...[
-                          const SizedBox(width: 4),
+                          const SizedBox(width: AppSpacing.s2),
                           Icon(
                             Icons.verified_rounded,
                             size: 16,
@@ -241,7 +244,7 @@ class _PostCardState extends State<PostCard> {
                         ],
                       ],
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       '@${author.username} · ${_formatTime(_post.createdAt)}',
                       maxLines: 1,
@@ -269,10 +272,10 @@ class _PostCardState extends State<PostCard> {
     final commentCount = _post.commentCount;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: AppSpacing.s5),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: AppRadius.r6All,
         border: Border.all(
           color: colors.outlineVariant.withValues(alpha: 0.55),
         ),
@@ -289,7 +292,12 @@ class _PostCardState extends State<PostCard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 17, 16, 12),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s5,
+              AppSpacing.s5,
+              AppSpacing.s5,
+              AppSpacing.s4,
+            ),
             child: Row(
               children: [
                 Expanded(child: _buildAuthor(context)),
@@ -303,7 +311,12 @@ class _PostCardState extends State<PostCard> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s6,
+              0,
+              AppSpacing.s6,
+              AppSpacing.s5,
+            ),
             child: Text(
               _post.content,
               textAlign: TextAlign.start,
@@ -317,7 +330,12 @@ class _PostCardState extends State<PostCard> {
           if (_post.mediaUrl != null && _post.mediaUrl!.isNotEmpty)
             _PostMedia(url: _post.mediaUrl!),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s5,
+              AppSpacing.s4,
+              AppSpacing.s5,
+              AppSpacing.s2,
+            ),
             child: Row(
               children: [
                 if (likeCount > 0) ...[
@@ -326,7 +344,7 @@ class _PostCardState extends State<PostCard> {
                     size: 16,
                     color: isLiked ? colors.error : colors.primary,
                   ),
-                  const SizedBox(width: 5),
+                  const SizedBox(width: AppSpacing.s2),
                   Text(
                     '$likeCount',
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -353,7 +371,12 @@ class _PostCardState extends State<PostCard> {
             color: colors.outlineVariant.withValues(alpha: 0.65),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(8, 4, 8, 7),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s3,
+              AppSpacing.s2,
+              AppSpacing.s3,
+              AppSpacing.s3,
+            ),
             child: Row(
               children: [
                 Expanded(
@@ -407,7 +430,7 @@ class _AuthorAvatar extends StatelessWidget {
     final hasAvatar = avatarUrl != null && avatarUrl!.isNotEmpty;
 
     return Container(
-      padding: const EdgeInsets.all(2),
+      padding: const EdgeInsets.all(AppSpacing.s1),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
@@ -488,14 +511,17 @@ class _ActionButton extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: AppRadius.r4All,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
+          padding: const EdgeInsets.symmetric(
+            vertical: AppSpacing.s4,
+            horizontal: AppSpacing.s2,
+          ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icon, size: 19, color: foreground),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s3),
               Flexible(
                 child: Text(
                   label,

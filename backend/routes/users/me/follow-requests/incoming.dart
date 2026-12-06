@@ -6,7 +6,6 @@ import 'package:backend/src/features/users/application/follow_request_query_serv
 import 'package:backend/src/features/users/data/follow_request_query_repository.dart';
 import 'package:dart_frog/dart_frog.dart';
 
-
 final _queryService = FollowRequestQueryService(
   FollowRequestQueryRepository(),
 );

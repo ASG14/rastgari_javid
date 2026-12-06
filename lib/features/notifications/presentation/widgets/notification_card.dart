@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
+
 import '../../models/notification_item.dart';
 
 class NotificationCard extends StatelessWidget {
@@ -45,7 +47,10 @@ class NotificationCard extends StatelessWidget {
 
     return ListTile(
       onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s5,
+        vertical: AppSpacing.s3,
+      ),
       leading: CircleAvatar(
         backgroundColor: notification.isRead
             ? colors.surfaceContainerHighest
@@ -60,7 +65,7 @@ class NotificationCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (notification.contentPreview != null) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.s3),
             Text(
               notification.contentPreview!,
               maxLines: 1,
@@ -70,7 +75,7 @@ class NotificationCard extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s3),
           Text(
             time,
             style: theme.textTheme.labelSmall?.copyWith(
@@ -78,7 +83,7 @@ class NotificationCard extends StatelessWidget {
             ),
           ),
           if (showFollowActions) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s4),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -99,10 +104,10 @@ class NotificationCard extends StatelessWidget {
                 ),
                 if (isFollowRequestProcessing)
                   const Padding(
-                    padding: EdgeInsets.all(8),
+                    padding: EdgeInsets.all(AppSpacing.s3),
                     child: SizedBox(
-                      width: 18,
-                      height: 18,
+                      width: AppSpacing.s6,
+                      height: AppSpacing.s6,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                   ),
@@ -110,7 +115,7 @@ class NotificationCard extends StatelessWidget {
             ),
           ],
           if (followRequestResult != null) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s3),
             Text(
               followRequestResult!,
               style: theme.textTheme.bodySmall?.copyWith(

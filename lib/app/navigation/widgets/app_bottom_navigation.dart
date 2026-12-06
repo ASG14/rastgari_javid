@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/design/design.dart';
+
 /// نوار ناوبری پایین به‌صورت شناور: با فاصله از لبه‌ها و گوشه‌های کاملاً گرد.
 class AppBottomNavigation extends StatelessWidget {
   const AppBottomNavigation({
@@ -21,7 +23,12 @@ class AppBottomNavigation extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s5,
+          0,
+          AppSpacing.s5,
+          AppSpacing.s4,
+        ),
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(_barRadius),

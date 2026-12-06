@@ -10,7 +10,6 @@ final memorialProfileService = MemorialProfileService(
   MemorialProfileRepository(),
 );
 
-
 Future<Response> onRequest(RequestContext context) async {
   final userId = await _authenticate(context);
 

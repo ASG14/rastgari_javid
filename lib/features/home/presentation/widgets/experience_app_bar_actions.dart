@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
+
 /// دکمه‌های گفتگو و اعلان در AppBar صفحه‌ی تجربیات.
 class ExperienceAppBarActions extends StatelessWidget {
   const ExperienceAppBarActions({
@@ -42,13 +44,13 @@ class ExperienceAppBarActions extends StatelessWidget {
                       minHeight: 17,
                     ),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
+                      horizontal: AppSpacing.s2,
                       vertical: 1,
                     ),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: colors.error,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: AppRadius.r3All,
                       border: Border.all(color: colors.surface, width: 1.5),
                     ),
                     child: Text(

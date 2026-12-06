@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
+
 class ProfileStats extends StatelessWidget {
   const ProfileStats({
     super.key,
@@ -33,11 +35,11 @@ class ProfileStats extends StatelessWidget {
 
     if (isLoading) {
       return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 14),
+        padding: EdgeInsets.symmetric(vertical: AppSpacing.s5),
         child: Center(
           child: SizedBox(
-            width: 21,
-            height: 21,
+            width: AppSpacing.s6,
+            height: AppSpacing.s6,
             child: CircularProgressIndicator(strokeWidth: 2),
           ),
         ),
@@ -46,7 +48,7 @@ class ProfileStats extends StatelessWidget {
 
     if (error != null) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s3),
         child: Center(
           child: TextButton.icon(
             onPressed: onRetry,
@@ -73,16 +75,16 @@ class ProfileStats extends StatelessWidget {
         for (final stat in stats)
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s1),
               child: Material(
                 color: Colors.transparent,
                 child: InkWell(
                   onTap: stat.onTap,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: AppRadius.r3All,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      vertical: 5,
-                      horizontal: 2,
+                      vertical: AppSpacing.s2,
+                      horizontal: AppSpacing.s1,
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -95,7 +97,7 @@ class ProfileStats extends StatelessWidget {
                             color: colors.onSurface,
                           ),
                         ),
-                        const SizedBox(height: 5),
+                        const SizedBox(height: AppSpacing.s2),
                         Text(
                           stat.label,
                           textAlign: TextAlign.center,

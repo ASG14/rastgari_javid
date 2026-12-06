@@ -20,24 +20,15 @@ void main() {
       '5 دقیقه پیش',
     );
     expect(
-      AppDateFormat.relative(
-        now.subtract(const Duration(hours: 3)),
-        now: now,
-      ),
+      AppDateFormat.relative(now.subtract(const Duration(hours: 3)), now: now),
       '3 ساعت پیش',
     );
     expect(
-      AppDateFormat.relative(
-        now.subtract(const Duration(days: 1)),
-        now: now,
-      ),
+      AppDateFormat.relative(now.subtract(const Duration(days: 1)), now: now),
       'دیروز',
     );
     expect(
-      AppDateFormat.relative(
-        now.subtract(const Duration(days: 3)),
-        now: now,
-      ),
+      AppDateFormat.relative(now.subtract(const Duration(days: 3)), now: now),
       '3 روز پیش',
     );
   });

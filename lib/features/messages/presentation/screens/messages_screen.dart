@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
+
 class MessagesScreen extends StatelessWidget {
   const MessagesScreen({super.key});
 
@@ -9,7 +11,7 @@ class MessagesScreen extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpacing.s7),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -18,9 +20,9 @@ class MessagesScreen extends StatelessWidget {
               size: 64,
               color: theme.colorScheme.primary,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s5),
             Text('گفتگوها', style: theme.textTheme.headlineSmall),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s3),
             Text(
               'گفتگوهای خصوصی در این بخش نمایش داده می‌شوند.',
               textAlign: TextAlign.center,

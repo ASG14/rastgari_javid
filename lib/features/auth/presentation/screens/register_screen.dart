@@ -92,7 +92,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(AppSpacing.s7),
             child: Form(
               key: _formKey,
               child: Column(
@@ -103,7 +103,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     size: 72,
                     color: context.colors.primary,
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppSpacing.s7),
                   TextFormField(
                     controller: _displayNameController,
                     decoration: const InputDecoration(
@@ -117,7 +117,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.s5),
                   TextFormField(
                     controller: _usernameController,
                     decoration: const InputDecoration(
@@ -135,7 +135,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.s5),
                   TextFormField(
                     controller: _emailController,
                     decoration: const InputDecoration(
@@ -154,7 +154,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.s5),
                   TextFormField(
                     controller: _passwordController,
                     obscureText: _obscurePassword,
@@ -184,7 +184,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.s5),
                   TextFormField(
                     controller: _confirmPasswordController,
                     obscureText: _obscurePassword,
@@ -200,13 +200,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     },
                     onFieldSubmitted: (_) => _register(),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppSpacing.s7),
                   FilledButton(
                     onPressed: _isLoading ? null : _register,
                     child: _isLoading
                         ? const SizedBox(
-                            width: 22,
-                            height: 22,
+                            width: AppSpacing.s7,
+                            height: AppSpacing.s7,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Text('ثبت‌نام'),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
+
 import '../../../auth/data/auth_repository.dart';
 import '../../../auth/models/auth_user.dart';
 import '../../../memorial_profiles/models/memorial_profile.dart';
@@ -281,7 +283,12 @@ class _ProfileScreenState extends State<ProfileScreen>
           ? 'پست‌هایی که در حساب خصوصی خود منتشر می‌کنید، در این بخش نمایش داده می‌شوند.'
           : 'پست‌های شما پس از انتشار در این بخش نمایش داده می‌شوند.',
       itemCount: _posts.length,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s5,
+        AppSpacing.s4,
+        AppSpacing.s5,
+        AppSpacing.s7,
+      ),
       itemBuilder: (context, index) {
         final post = _posts[index];
 
@@ -313,7 +320,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       emptyMessage: 'پروفایل عزیزان آسمانی که ساخته‌اید یا دنبال می‌کنید، اینجا نمایش داده می‌شود.',
       itemCount: _memorialProfiles.length,
       separatorHeight: 10,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.s5),
       itemBuilder: (context, index) {
         final profile = _memorialProfiles[index];
 
