@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../data/posts_repository.dart';
 import '../../models/post.dart';
@@ -242,7 +243,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   Expanded(
                     child: Text(
                       _errorMessage!,
-                      style: TextStyle(color: colors.onErrorContainer),
+                      style: AppTypography.t9.copyWith(
+                        color: colors.onErrorContainer,
+                      ),
                     ),
                   ),
                 ],
@@ -263,7 +266,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   : const Icon(Icons.send_rounded),
               label: Text(
                 _isSubmitting ? 'در حال انتشار...' : 'انتشار نوشته',
-                style: const TextStyle(fontWeight: FontWeight.w700),
+                style: AppTypography.t8.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               style: FilledButton.styleFrom(
                 shape: RoundedRectangleBorder(

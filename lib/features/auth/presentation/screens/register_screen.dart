@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
 import '../../data/auth_repository.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -63,7 +64,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('ثبت‌نام ${user.displayName} با موفقیت انجام شد.'),
-          backgroundColor: Colors.green,
+          backgroundColor: context.colors.success,
         ),
       );
 
@@ -72,7 +73,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString()), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text(error.toString()),
+          backgroundColor: context.colors.error,
+        ),
       );
     } finally {
       if (mounted) {
@@ -94,10 +98,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.person_add_alt_1,
                     size: 72,
-                    color: Colors.blue,
+                    color: context.colors.primary,
                   ),
                   const SizedBox(height: 24),
                   TextFormField(

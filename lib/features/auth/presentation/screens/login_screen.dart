@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
 import '../../data/auth_repository.dart';
 import 'register_screen.dart';
 import '../../../../app/navigation/main_navigation.dart';
@@ -64,7 +65,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString()), backgroundColor: Colors.red),
+        SnackBar(content: Text(error.toString()), backgroundColor: context.colors.error),
       );
     } finally {
       if (mounted) {
@@ -86,16 +87,16 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.account_circle_outlined,
                     size: 88,
-                    color: Colors.blue,
+                    color: context.colors.primary,
                   ),
                   const SizedBox(height: 24),
                   const Text(
                     'خوش آمدی!',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+                    style: AppTypography.t2,
                   ),
                   const SizedBox(height: 32),
                   TextFormField(

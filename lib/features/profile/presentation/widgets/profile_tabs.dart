@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
 class ProfileTabs extends StatelessWidget {
   const ProfileTabs({
     super.key,
@@ -40,9 +41,8 @@ class ProfileTabs extends StatelessWidget {
                   unselectedLabelColor: colors.onSurfaceVariant,
                   indicatorColor: colors.primary,
                   indicatorWeight: 3,
-                  labelStyle: const TextStyle(
+                  labelStyle: AppTypography.t9.copyWith(
                     fontWeight: FontWeight.w700,
-                    fontSize: 13,
                   ),
                   tabs: tabs,
                 ),

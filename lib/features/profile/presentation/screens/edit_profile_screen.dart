@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../auth/models/auth_user.dart';
 
@@ -149,7 +150,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     },
               title: Text(
                 _isPrivate ? 'حساب خصوصی' : 'حساب عمومی',
-                style: const TextStyle(fontWeight: FontWeight.w600),
+                style: AppTypography.t6,
               ),
               subtitle: Text(
                 _isPrivate
