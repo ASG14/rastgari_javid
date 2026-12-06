@@ -20,23 +20,33 @@ void main() {
       '5 دقیقه پیش',
     );
     expect(
-      AppDateFormat.relative(now.subtract(const Duration(hours: 3)), now: now),
+      AppDateFormat.relative(
+        now.subtract(const Duration(hours: 3)),
+        now: now,
+      ),
       '3 ساعت پیش',
     );
     expect(
-      AppDateFormat.relative(now.subtract(const Duration(days: 1)), now: now),
+      AppDateFormat.relative(
+        now.subtract(const Duration(days: 1)),
+        now: now,
+      ),
       'دیروز',
     );
     expect(
-      AppDateFormat.relative(now.subtract(const Duration(days: 3)), now: now),
+      AppDateFormat.relative(
+        now.subtract(const Duration(days: 3)),
+        now: now,
+      ),
       '3 روز پیش',
     );
   });
 
   test('relative falls back to a short date for older items', () {
-    final old = DateTime(2026, 3, 4);
+    // تاریخ باید قبل از now باشد؛ در غیر این صورت به عنوان «همین حالا» شناخته می‌شود.
+    final old = DateTime(2025, 3, 4);
 
-    expect(AppDateFormat.relative(old, now: now), '04/03/2026');
+    expect(AppDateFormat.relative(old, now: now), '04/03/2025');
   });
 
   test('shortDate pads day and month', () {
