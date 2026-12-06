@@ -77,7 +77,7 @@ class ProfileStats extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s1),
               child: Material(
-                color: Colors.transparent,
+                color: AppColors.transparent,
                 child: InkWell(
                   onTap: stat.onTap,
                   borderRadius: AppRadius.r3All,

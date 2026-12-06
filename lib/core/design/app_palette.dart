@@ -6,10 +6,12 @@ import 'package:flutter/material.dart';
 /// ۱ = 50، ۲ = 100، ۳ = 200، ۴ = 300، ۵ = 400، ۶ = 500، ۷ = 600، ۸ = 700، ۹ = 800، ۱۰ = 900.
 ///
 /// ویجت‌ها مستقیم از این کلاس استفاده نمی‌کنند؛ از توکن‌های معنایی AppColors استفاده کنند.
-/// برای ساختن پالت شخصی یا حالت شب، فقط همین فایل و AppColors تغییر می‌کنند.
 abstract final class AppPalette {
   static const Color white = Color(0xFFFFFFFF);
   static const Color black = Color(0xFF000000);
+  static const Color transparent = Color(0x00000000);
+  static const Color shadowLight = Color(0x14000000);
+  static const Color shadowDark = Color(0x66000000);
 
   // آبی (رنگ اصلی برند)
   static const Color blue1 = Color(0xFFEFF6FF);

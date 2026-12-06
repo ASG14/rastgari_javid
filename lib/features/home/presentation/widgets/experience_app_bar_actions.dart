@@ -57,9 +57,8 @@ class ExperienceAppBarActions extends StatelessWidget {
                       unreadNotificationCount > 99
                           ? '99+'
                           : '$unreadNotificationCount',
-                      style: TextStyle(
+                      style: AppTypography.t10.copyWith(
                         color: colors.onError,
-                        fontSize: 9,
                         fontWeight: FontWeight.w800,
                       ),
                     ),

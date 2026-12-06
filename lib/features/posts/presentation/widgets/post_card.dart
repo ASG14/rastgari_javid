@@ -204,7 +204,7 @@ class _PostCardState extends State<PostCard> {
     final author = _post.author;
 
     return Material(
-      color: Colors.transparent,
+      color: AppColors.transparent,
       child: InkWell(
         onTap: widget.onAuthorTap,
         borderRadius: AppRadius.r4All,
@@ -281,7 +281,7 @@ class _PostCardState extends State<PostCard> {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.035),
+            color: context.colors.shadow,
             blurRadius: 22,
             offset: const Offset(0, 7),
           ),
@@ -445,7 +445,7 @@ class _AuthorAvatar extends StatelessWidget {
         child: !hasAvatar
             ? Text(
                 displayName.isNotEmpty ? displayName[0] : '؟',
-                style: TextStyle(
+                style: AppTypography.t8.copyWith(
                   fontWeight: FontWeight.bold,
                   color: colors.onPrimaryContainer,
                 ),
@@ -508,7 +508,7 @@ class _ActionButton extends StatelessWidget {
     final foreground = color ?? colors.onSurfaceVariant;
 
     return Material(
-      color: Colors.transparent,
+      color: AppColors.transparent,
       child: InkWell(
         onTap: onTap,
         borderRadius: AppRadius.r4All,

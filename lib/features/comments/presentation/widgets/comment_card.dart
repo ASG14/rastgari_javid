@@ -61,7 +61,7 @@ class CommentCard extends StatelessWidget {
                 backgroundColor: colors.primaryContainer,
                 child: Text(
                   author.displayName.isNotEmpty ? author.displayName[0] : '؟',
-                  style: TextStyle(
+                  style: AppTypography.t8.copyWith(
                     color: colors.onPrimaryContainer,
                     fontWeight: FontWeight.w800,
                   ),

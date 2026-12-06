@@ -293,7 +293,7 @@ class _MainNavigationState extends State<MainNavigation> {
                   : Icon(Icons.logout_rounded, color: colors.error),
               title: Text(
                 _isLoggingOut ? 'در حال خروج...' : 'خروج از حساب',
-                style: TextStyle(color: colors.error),
+                style: AppTypography.t7.copyWith(color: colors.error),
               ),
               onTap: _isLoggingOut
                   ? null

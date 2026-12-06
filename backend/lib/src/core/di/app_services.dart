@@ -41,18 +41,18 @@ class AppServices {
     UserBlockQueryService? userBlockQueryService,
     UserConnectionQueryService? userConnectionQueryService,
     FollowRequestQueryService? followRequestQueryService,
-  })  : _authService = authService,
-        _postService = postService,
-        _commentService = commentService,
-        _notificationService = notificationService,
-        _memorialProfileService = memorialProfileService,
-        _userService = userService,
-        _userPublicProfileService = userPublicProfileService,
-        _userRelationshipService = userRelationshipService,
-        _userBlockService = userBlockService,
-        _userBlockQueryService = userBlockQueryService,
-        _userConnectionQueryService = userConnectionQueryService,
-        _followRequestQueryService = followRequestQueryService;
+  }) : _authService = authService,
+       _postService = postService,
+       _commentService = commentService,
+       _notificationService = notificationService,
+       _memorialProfileService = memorialProfileService,
+       _userService = userService,
+       _userPublicProfileService = userPublicProfileService,
+       _userRelationshipService = userRelationshipService,
+       _userBlockService = userBlockService,
+       _userBlockQueryService = userBlockQueryService,
+       _userConnectionQueryService = userConnectionQueryService,
+       _followRequestQueryService = followRequestQueryService;
 
   AuthService? _authService;
   AuthService get authService => _authService ??= AuthService(AuthRepository());
@@ -61,34 +61,53 @@ class AppServices {
   PostService get postService => _postService ??= PostService(PostRepository());
 
   CommentService? _commentService;
-  CommentService get commentService => _commentService ??= CommentService(CommentRepository());
+  CommentService get commentService =>
+      _commentService ??= CommentService(CommentRepository());
 
   NotificationService? _notificationService;
-  NotificationService get notificationService => _notificationService ??= NotificationService(NotificationRepository());
+  NotificationService get notificationService =>
+      _notificationService ??= NotificationService(NotificationRepository());
 
   MemorialProfileService? _memorialProfileService;
-  MemorialProfileService get memorialProfileService => _memorialProfileService ??= MemorialProfileService(MemorialProfileRepository());
+  MemorialProfileService get memorialProfileService =>
+      _memorialProfileService ??= MemorialProfileService(
+        MemorialProfileRepository(),
+      );
 
   UserService? _userService;
   UserService get userService => _userService ??= UserService(UserRepository());
 
   UserPublicProfileService? _userPublicProfileService;
-  UserPublicProfileService get userPublicProfileService => _userPublicProfileService ??= UserPublicProfileService(UserPublicProfileRepository());
+  UserPublicProfileService get userPublicProfileService =>
+      _userPublicProfileService ??= UserPublicProfileService(
+        UserPublicProfileRepository(),
+      );
 
   UserRelationshipService? _userRelationshipService;
-  UserRelationshipService get userRelationshipService => _userRelationshipService ??= UserRelationshipService(UserRelationshipRepository());
+  UserRelationshipService get userRelationshipService =>
+      _userRelationshipService ??= UserRelationshipService(
+        UserRelationshipRepository(),
+      );
 
   UserBlockService? _userBlockService;
-  UserBlockService get userBlockService => _userBlockService ??= UserBlockService(UserBlockRepository());
+  UserBlockService get userBlockService =>
+      _userBlockService ??= UserBlockService(UserBlockRepository());
 
   UserBlockQueryService? _userBlockQueryService;
-  UserBlockQueryService get userBlockQueryService => _userBlockQueryService ??= UserBlockQueryService(UserBlockQueryRepository());
+  UserBlockQueryService get userBlockQueryService => _userBlockQueryService ??=
+      UserBlockQueryService(UserBlockQueryRepository());
 
   UserConnectionQueryService? _userConnectionQueryService;
-  UserConnectionQueryService get userConnectionQueryService => _userConnectionQueryService ??= UserConnectionQueryService(UserConnectionQueryRepository());
+  UserConnectionQueryService get userConnectionQueryService =>
+      _userConnectionQueryService ??= UserConnectionQueryService(
+        UserConnectionQueryRepository(),
+      );
 
   FollowRequestQueryService? _followRequestQueryService;
-  FollowRequestQueryService get followRequestQueryService => _followRequestQueryService ??= FollowRequestQueryService(FollowRequestQueryRepository());
+  FollowRequestQueryService get followRequestQueryService =>
+      _followRequestQueryService ??= FollowRequestQueryService(
+        FollowRequestQueryRepository(),
+      );
 }
 
 /// نمونه‌ی مشترک برای همه‌ی مسیرهای Backend.

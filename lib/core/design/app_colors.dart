@@ -28,6 +28,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.warning,
     required this.error,
     required this.onError,
+    required this.shadow,
   });
 
   /// پالت روز.
@@ -50,6 +51,7 @@ class AppColors extends ThemeExtension<AppColors> {
     warning: AppPalette.amber7,
     error: AppPalette.red7,
     onError: AppPalette.white,
+    shadow: AppPalette.shadowLight,
   );
 
   /// پالت شب.
@@ -72,7 +74,11 @@ class AppColors extends ThemeExtension<AppColors> {
     warning: AppPalette.amber5,
     error: AppPalette.red5,
     onError: AppPalette.slate10,
+    shadow: AppPalette.shadowDark,
   );
+
+  /// رنگ شفاف برای Material و InkWell.
+  static const Color transparent = AppPalette.transparent;
 
   final Color primary;
   final Color onPrimary;
@@ -92,6 +98,9 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color warning;
   final Color error;
   final Color onError;
+
+  /// رنگ سایه‌ها؛ در حالت شب تیره‌تر است.
+  final Color shadow;
 
   @override
   AppColors copyWith({
@@ -113,6 +122,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? warning,
     Color? error,
     Color? onError,
+    Color? shadow,
   }) {
     return AppColors(
       primary: primary ?? this.primary,
@@ -133,6 +143,7 @@ class AppColors extends ThemeExtension<AppColors> {
       warning: warning ?? this.warning,
       error: error ?? this.error,
       onError: onError ?? this.onError,
+      shadow: shadow ?? this.shadow,
     );
   }
 
@@ -175,6 +186,7 @@ class AppColors extends ThemeExtension<AppColors> {
       warning: Color.lerp(warning, other.warning, t)!,
       error: Color.lerp(error, other.error, t)!,
       onError: Color.lerp(onError, other.onError, t)!,
+      shadow: Color.lerp(shadow, other.shadow, t)!,
     );
   }
 }

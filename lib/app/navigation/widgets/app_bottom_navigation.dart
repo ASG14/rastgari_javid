@@ -34,7 +34,7 @@ class AppBottomNavigation extends StatelessWidget {
             borderRadius: BorderRadius.circular(_barRadius),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.08),
+                color: context.colors.shadow,
                 blurRadius: 24,
                 offset: const Offset(0, 8),
               ),
@@ -46,7 +46,7 @@ class AppBottomNavigation extends StatelessWidget {
               height: _barHeight,
               elevation: 0,
               backgroundColor: colors.surface,
-              surfaceTintColor: Colors.transparent,
+              surfaceTintColor: AppColors.transparent,
               indicatorColor: colors.primaryContainer,
               selectedIndex: currentIndex,
               onDestinationSelected: onDestinationSelected,
