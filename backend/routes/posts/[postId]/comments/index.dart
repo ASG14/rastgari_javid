@@ -1,13 +1,12 @@
 import 'dart:developer' as developer;
 
+import 'package:backend/src/core/auth/bearer_auth.dart';
 import 'package:backend/src/features/auth/application/auth_service.dart';
-import 'package:backend/src/features/auth/data/auth_repository.dart';
 import 'package:backend/src/features/comments/application/comment_service.dart';
 import 'package:backend/src/features/comments/data/comment_repository.dart';
 import 'package:dart_frog/dart_frog.dart';
 
 final commentService = CommentService(CommentRepository());
-final authService = AuthService(AuthRepository());
 
 /// Handles GET and POST requests for a post's comments.
 Future<Response> onRequest(
@@ -44,31 +43,8 @@ Future<Response> _getComments(
   int postId,
 ) async {
   try {
-    int? viewerUserId;
-    final authorization = context.request.headers['authorization'];
-
-    if (authorization != null && authorization.isNotEmpty) {
-      final parts = authorization.split(RegExp(r'\s+'));
-
-      if (parts.length != 2 ||
-          parts[0].toLowerCase() != 'bearer' ||
-          parts[1].isEmpty) {
-        return Response.json(
-          statusCode: 401,
-          body: {'error': 'فرمت توکن ورود معتبر نیست.'},
-        );
-      }
-
-      final user = await authService.getCurrentUser(parts[1]);
-      viewerUserId = int.tryParse(user['id']?.toString() ?? '');
-
-      if (viewerUserId == null || viewerUserId < 1) {
-        return Response.json(
-          statusCode: 401,
-          body: {'error': 'اطلاعات حساب کاربری معتبر نیست.'},
-        );
-      }
-    }
+    // ورود اختیاری است؛ برای دیدن دیدگاه‌های پست عمومی لازم نیست.
+    final viewerUserId = await optionalUserId(context);
 
     final comments = await commentService.getPostComments(
       postId: postId,
@@ -112,30 +88,13 @@ Future<Response> _createComment(
   RequestContext context,
   int postId,
 ) async {
-  final authorization = context.request.headers['authorization'];
-
-  if (authorization == null || authorization.isEmpty) {
-    return Response.json(
-      statusCode: 401,
-      body: {'error': 'برای ثبت دیدگاه ابتدا وارد حساب کاربری شوید.'},
-    );
-  }
-
-  final parts = authorization.split(RegExp(r'\s+'));
-
-  if (parts.length != 2 ||
-      parts[0].toLowerCase() != 'bearer' ||
-      parts[1].isEmpty) {
-    return Response.json(
-      statusCode: 401,
-      body: {'error': 'فرمت توکن ورود معتبر نیست.'},
-    );
-  }
-
-  late final Map<String, dynamic> user;
+  final int userId;
 
   try {
-    user = await authService.getCurrentUser(parts[1]);
+    userId = await requireUserId(
+      context,
+      missingTokenMessage: 'برای ثبت دیدگاه ابتدا وارد حساب کاربری شوید.',
+    );
   } on AuthException catch (error) {
     return Response.json(
       statusCode: error.statusCode,
@@ -198,15 +157,6 @@ Future<Response> _createComment(
         body: {'error': 'شناسه دیدگاه والد معتبر نیست.'},
       );
     }
-  }
-
-  final userId = int.tryParse(user['id']?.toString() ?? '');
-
-  if (userId == null || userId < 1) {
-    return Response.json(
-      statusCode: 401,
-      body: {'error': 'اطلاعات حساب کاربری معتبر نیست.'},
-    );
   }
 
   try {

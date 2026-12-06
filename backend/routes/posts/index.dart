@@ -1,13 +1,12 @@
 import 'dart:developer' as developer;
 
+import 'package:backend/src/core/auth/bearer_auth.dart';
 import 'package:backend/src/features/auth/application/auth_service.dart';
-import 'package:backend/src/features/auth/data/auth_repository.dart';
 import 'package:backend/src/features/posts/application/post_service.dart';
 import 'package:backend/src/features/posts/data/post_repository.dart';
 import 'package:dart_frog/dart_frog.dart';
 
 final postService = PostService(PostRepository());
-final authService = AuthService(AuthRepository());
 
 Future<Response> onRequest(RequestContext context) async {
   final method = context.request.method.value;
@@ -28,31 +27,8 @@ Future<Response> onRequest(RequestContext context) async {
 
 Future<Response> _getPosts(RequestContext context) async {
   try {
-    int? currentUserId;
-    final authorization = context.request.headers['authorization'];
-
-    if (authorization != null && authorization.isNotEmpty) {
-      final parts = authorization.split(RegExp(r'\s+'));
-
-      if (parts.length != 2 ||
-          parts[0].toLowerCase() != 'bearer' ||
-          parts[1].isEmpty) {
-        return Response.json(
-          statusCode: 401,
-          body: {'error': 'فرمت توکن ورود معتبر نیست.'},
-        );
-      }
-
-      final user = await authService.getCurrentUser(parts[1]);
-      currentUserId = int.tryParse(user['id']?.toString() ?? '');
-
-      if (currentUserId == null) {
-        return Response.json(
-          statusCode: 401,
-          body: {'error': 'اطلاعات حساب کاربری معتبر نیست.'},
-        );
-      }
-    }
+    // ورود اختیاری است؛ برای فید عمومی لازم نیست، برای فید دوستان لازم است.
+    final currentUserId = await optionalUserId(context);
 
     final queryParameters = context.request.uri.queryParameters;
 
@@ -124,30 +100,13 @@ Future<Response> _getPosts(RequestContext context) async {
 }
 
 Future<Response> _createPost(RequestContext context) async {
-  final authorization = context.request.headers['authorization'];
-
-  if (authorization == null) {
-    return Response.json(
-      statusCode: 401,
-      body: {'error': 'برای انتشار پست ابتدا وارد حساب کاربری شوید.'},
-    );
-  }
-
-  final parts = authorization.split(RegExp(r'\s+'));
-
-  if (parts.length != 2 ||
-      parts[0].toLowerCase() != 'bearer' ||
-      parts[1].isEmpty) {
-    return Response.json(
-      statusCode: 401,
-      body: {'error': 'فرمت توکن ورود معتبر نیست.'},
-    );
-  }
-
-  late final Map<String, dynamic> user;
+  final int userId;
 
   try {
-    user = await authService.getCurrentUser(parts[1]);
+    userId = await requireUserId(
+      context,
+      missingTokenMessage: 'برای انتشار پست ابتدا وارد حساب کاربری شوید.',
+    );
   } on AuthException catch (error) {
     return Response.json(
       statusCode: error.statusCode,
@@ -191,15 +150,6 @@ Future<Response> _createPost(RequestContext context) async {
     return Response.json(
       statusCode: 400,
       body: {'error': 'متن پست الزامی است.'},
-    );
-  }
-
-  final userId = int.tryParse(user['id']?.toString() ?? '');
-
-  if (userId == null) {
-    return Response.json(
-      statusCode: 401,
-      body: {'error': 'اطلاعات حساب کاربری معتبر نیست.'},
     );
   }
 

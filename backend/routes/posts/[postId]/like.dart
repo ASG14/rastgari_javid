@@ -1,13 +1,12 @@
 import 'dart:developer' as developer;
 
+import 'package:backend/src/core/auth/bearer_auth.dart';
 import 'package:backend/src/features/auth/application/auth_service.dart';
-import 'package:backend/src/features/auth/data/auth_repository.dart';
 import 'package:backend/src/features/posts/application/post_service.dart';
 import 'package:backend/src/features/posts/data/post_repository.dart';
 import 'package:dart_frog/dart_frog.dart';
 
 final postService = PostService(PostRepository());
-final authService = AuthService(AuthRepository());
 
 Future<Response> onRequest(
   RequestContext context,
@@ -31,30 +30,13 @@ Future<Response> onRequest(
     );
   }
 
-  final authorization = context.request.headers['authorization'];
-
-  if (authorization == null || authorization.isEmpty) {
-    return Response.json(
-      statusCode: 401,
-      body: {'error': 'برای ثبت همدلی ابتدا وارد حساب کاربری شوید.'},
-    );
-  }
-
-  final parts = authorization.split(RegExp(r'\s+'));
-
-  if (parts.length != 2 ||
-      parts[0].toLowerCase() != 'bearer' ||
-      parts[1].isEmpty) {
-    return Response.json(
-      statusCode: 401,
-      body: {'error': 'فرمت توکن ورود معتبر نیست.'},
-    );
-  }
-
-  late final Map<String, dynamic> user;
+  final int userId;
 
   try {
-    user = await authService.getCurrentUser(parts[1]);
+    userId = await requireUserId(
+      context,
+      missingTokenMessage: 'برای ثبت همدلی ابتدا وارد حساب کاربری شوید.',
+    );
   } on AuthException catch (error) {
     return Response.json(
       statusCode: error.statusCode,
@@ -71,15 +53,6 @@ Future<Response> onRequest(
     return Response.json(
       statusCode: 500,
       body: {'error': 'بررسی هویت کاربر با خطا مواجه شد.'},
-    );
-  }
-
-  final userId = int.tryParse(user['id']?.toString() ?? '');
-
-  if (userId == null || userId < 1) {
-    return Response.json(
-      statusCode: 401,
-      body: {'error': 'اطلاعات حساب کاربری معتبر نیست.'},
     );
   }
 
