@@ -1,12 +1,11 @@
 import 'dart:io';
 
+import 'package:backend/src/core/auth/bearer_auth.dart';
 import 'package:backend/src/features/auth/application/auth_service.dart';
-import 'package:backend/src/features/auth/data/auth_repository.dart';
 import 'package:backend/src/features/users/application/user_service.dart';
 import 'package:backend/src/features/users/data/user_repository.dart';
 import 'package:dart_frog/dart_frog.dart';
 
-final _authService = AuthService(AuthRepository());
 final _userService = UserService(UserRepository());
 
 /// Converts values that are not directly JSON-encodable.
@@ -38,37 +37,35 @@ Future<Response> onRequest(RequestContext context) async {
     );
   }
 
-  final authorization = context.request.headers['authorization'];
-
-  if (authorization == null || authorization.isEmpty) {
-    return Response.json(
-      statusCode: 401,
-      body: {'error': 'برای ادامه ابتدا وارد حساب کاربری شوید.'},
-    );
-  }
-
-  final parts = authorization.split(RegExp(r'\s+'));
-
-  if (parts.length != 2 ||
-      parts[0].toLowerCase() != 'bearer' ||
-      parts[1].isEmpty) {
-    return Response.json(
-      statusCode: 401,
-      body: {'error': 'فرمت توکن ورود معتبر نیست.'},
-    );
-  }
+  final Map<String, dynamic> currentUser;
 
   try {
-    final currentUser = await _authService.getCurrentUser(parts[1]);
-    final userId = int.tryParse(currentUser['id']?.toString() ?? '');
+    currentUser = await requireCurrentUser(
+      context,
+      missingTokenMessage: 'برای ادامه ابتدا وارد حساب کاربری شوید.',
+      malformedTokenMessage: 'فرمت توکن ورود معتبر نیست.',
+      invalidUserMessage: 'اطلاعات حساب کاربری معتبر نیست.',
+    );
+  } on AuthException catch (error) {
+    return Response.json(
+      statusCode: error.statusCode,
+      body: {'error': error.message},
+    );
+  } catch (error, stackTrace) {
+    stderr.writeln('========== USER PROFILE AUTH ERROR ==========');
+    stderr.writeln('Error: $error');
+    stderr.writeln('StackTrace: $stackTrace');
+    stderr.writeln('=============================================');
 
-    if (userId == null) {
-      return Response.json(
-        statusCode: 401,
-        body: {'error': 'اطلاعات حساب کاربری معتبر نیست.'},
-      );
-    }
+    return Response.json(
+      statusCode: 500,
+      body: {'error': 'در پردازش اطلاعات پروفایل خطایی رخ داد.'},
+    );
+  }
 
+  final userId = userIdFromUser(currentUser);
+
+  try {
     if (method == 'GET') {
       return Response.json(
         body: {

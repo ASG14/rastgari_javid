@@ -36,11 +36,11 @@ String? bearerTokenOf(Request request, {String? malformedMessage}) {
   return parts[1];
 }
 
-/// شناسه‌ی کاربر واردشده را برمی‌گرداند.
+/// اطلاعات کامل کاربر واردشده را برمی‌گرداند (همان خروجی سرویس احراز هویت).
 ///
 /// اگر کاربر وارد نشده باشد یا توکن معتبر نباشد، AuthException (۴۰۱) پرتاب می‌شود.
 /// پیام‌ها را می‌توان برای هر مسیر اختصاصی کرد تا پاسخ‌های قبلی همان مسیر حفظ شوند.
-Future<int> requireUserId(
+Future<Map<String, dynamic>> requireCurrentUser(
   RequestContext context, {
   String? missingTokenMessage,
   String? malformedTokenMessage,
@@ -59,16 +59,30 @@ Future<int> requireUserId(
   }
 
   final user = await sharedAuthService.getCurrentUser(token);
-  final userId = int.tryParse(user['id']?.toString() ?? '');
 
-  if (userId == null || userId < 1) {
-    throw AuthException(
-      invalidUserMessage ?? _defaultInvalidUserMessage,
-      statusCode: 401,
-    );
-  }
+  // اعتبارسنجی شناسه؛ اگر نامعتبر باشد AuthException پرتاب می‌شود.
+  userIdFromUser(user, invalidMessage: invalidUserMessage);
 
-  return userId;
+  return user;
+}
+
+/// شناسه‌ی کاربر واردشده را برمی‌گرداند.
+///
+/// اگر کاربر وارد نشده باشد یا توکن معتبر نباشد، AuthException (۴۰۱) پرتاب می‌شود.
+Future<int> requireUserId(
+  RequestContext context, {
+  String? missingTokenMessage,
+  String? malformedTokenMessage,
+  String? invalidUserMessage,
+}) async {
+  final user = await requireCurrentUser(
+    context,
+    missingTokenMessage: missingTokenMessage,
+    malformedTokenMessage: malformedTokenMessage,
+    invalidUserMessage: invalidUserMessage,
+  );
+
+  return userIdFromUser(user, invalidMessage: invalidUserMessage);
 }
 
 /// شناسه‌ی کاربر در صورت ورود برمی‌گرداند؛ برای مسیرهای عمومی که نمای ویژه‌ی کاربر دارند.
@@ -80,10 +94,22 @@ Future<int?> optionalUserId(RequestContext context) async {
   if (token == null) return null;
 
   final user = await sharedAuthService.getCurrentUser(token);
+
+  return userIdFromUser(user);
+}
+
+/// شناسه‌ی عددی کاربر را از خروجی سرویس احراز هویت استخراج و اعتبارسنجی می‌کند.
+int userIdFromUser(
+  Map<String, dynamic> user, {
+  String? invalidMessage,
+}) {
   final userId = int.tryParse(user['id']?.toString() ?? '');
 
   if (userId == null || userId < 1) {
-    throw AuthException(_defaultInvalidUserMessage, statusCode: 401);
+    throw AuthException(
+      invalidMessage ?? _defaultInvalidUserMessage,
+      statusCode: 401,
+    );
   }
 
   return userId;
