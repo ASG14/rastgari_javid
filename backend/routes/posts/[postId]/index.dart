@@ -1,13 +1,12 @@
 import 'dart:developer' as developer;
 
 import 'package:backend/src/features/auth/application/auth_service.dart';
-import 'package:backend/src/features/auth/data/auth_repository.dart';
 import 'package:backend/src/features/posts/application/post_service.dart';
 import 'package:backend/src/features/posts/data/post_repository.dart';
+import 'package:backend/src/core/auth/bearer_auth.dart';
 import 'package:dart_frog/dart_frog.dart';
 
 final postService = PostService(PostRepository());
-final authService = AuthService(AuthRepository());
 
 Future<Response> onRequest(
   RequestContext context,
@@ -230,38 +229,8 @@ Future<Response> _deletePost(
   }
 }
 
-Future<int?> _authenticate(RequestContext context) async {
-  final authorization = context.request.headers['authorization'];
-
-  if (authorization == null || authorization.isEmpty) {
-    throw AuthException(
-      'برای انجام این عملیات ابتدا وارد حساب کاربری شوید.',
-      statusCode: 401,
-    );
-  }
-
-  final parts = authorization.trim().split(RegExp(r'\s+'));
-
-  if (parts.length != 2 ||
-      parts[0].toLowerCase() != 'bearer' ||
-      parts[1].isEmpty) {
-    throw AuthException(
-      'فرمت توکن ورود معتبر نیست.',
-      statusCode: 401,
-    );
-  }
-
-  final user = await authService.getCurrentUser(parts[1]);
-  final userId = int.tryParse(user['id']?.toString() ?? '');
-
-  if (userId == null || userId < 1) {
-    throw AuthException(
-      'اطلاعات حساب کاربری معتبر نیست.',
-      statusCode: 401,
-    );
-  }
-
-  return userId;
+Future<int?> _authenticate(RequestContext context) {
+  return requireUserId(context);
 }
 
 Future<Object?> _readJson(RequestContext context) async {

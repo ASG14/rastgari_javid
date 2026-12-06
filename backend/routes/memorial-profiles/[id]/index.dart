@@ -1,13 +1,12 @@
 import 'dart:developer' as developer;
 
 import 'package:backend/src/features/auth/application/auth_service.dart';
-import 'package:backend/src/features/auth/data/auth_repository.dart';
 import 'package:backend/src/features/memorial_profiles/application/memorial_profile_service.dart';
 import 'package:backend/src/features/memorial_profiles/data/memorial_profile_repository.dart';
+import 'package:backend/src/core/auth/bearer_auth.dart';
 import 'package:dart_frog/dart_frog.dart';
 
 final service = MemorialProfileService(MemorialProfileRepository());
-final authService = AuthService(AuthRepository());
 
 Future<Response> onRequest(
   RequestContext context,
@@ -135,19 +134,8 @@ Future<Response> onRequest(
 }
 
 Future<int?> _authenticate(RequestContext context) async {
-  final authorization = context.request.headers['authorization'];
-  if (authorization == null || authorization.isEmpty) return null;
-
-  final parts = authorization.split(RegExp(r'\s+'));
-  if (parts.length != 2 ||
-      parts[0].toLowerCase() != 'bearer' ||
-      parts[1].isEmpty) {
-    return null;
-  }
-
   try {
-    final user = await authService.getCurrentUser(parts[1]);
-    return int.tryParse(user['id']?.toString() ?? '');
+    return await optionalUserId(context);
   } on AuthException {
     return null;
   }
