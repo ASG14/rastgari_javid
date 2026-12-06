@@ -1,12 +1,11 @@
 import 'dart:developer' as developer;
 
+import 'package:backend/src/core/auth/bearer_auth.dart';
 import 'package:backend/src/features/auth/application/auth_service.dart';
-import 'package:backend/src/features/auth/data/auth_repository.dart';
 import 'package:backend/src/features/users/application/user_connection_query_service.dart';
 import 'package:backend/src/features/users/data/user_connection_query_repository.dart';
 import 'package:dart_frog/dart_frog.dart';
 
-final _authService = AuthService(AuthRepository());
 
 final _connectionService = UserConnectionQueryService(
   UserConnectionQueryRepository(),
@@ -24,23 +23,30 @@ Future<Response> onRequest(
     );
   }
 
-  final authorization = context.request.headers['authorization'];
+  final int userId;
 
-  if (authorization == null || authorization.isEmpty) {
-    return Response.json(
-      statusCode: 401,
-      body: {'error': 'برای ادامه ابتدا وارد حساب کاربری شوید.'},
+  try {
+    userId = await requireUserId(
+      context,
+      missingTokenMessage: 'برای ادامه ابتدا وارد حساب کاربری شوید.',
+      malformedTokenMessage: 'فرمت توکن ورود معتبر نیست.',
     );
-  }
-
-  final parts = authorization.trim().split(RegExp(r'\s+'));
-
-  if (parts.length != 2 ||
-      parts[0].toLowerCase() != 'bearer' ||
-      parts[1].isEmpty) {
+  } on AuthException catch (error) {
     return Response.json(
-      statusCode: 401,
-      body: {'error': 'فرمت توکن ورود معتبر نیست.'},
+      statusCode: error.statusCode,
+      body: {'error': error.message},
+    );
+  } catch (error, stackTrace) {
+    developer.log(
+      'Authentication failed for users route.',
+      error: error,
+      stackTrace: stackTrace,
+      name: 'users.auth',
+    );
+
+    return Response.json(
+      statusCode: 500,
+      body: {'error': 'بررسی هویت کاربر با خطا مواجه شد.'},
     );
   }
 
@@ -65,18 +71,7 @@ Future<Response> onRequest(
   }
 
   try {
-    final currentUser = await _authService.getCurrentUser(parts[1]);
-
-    final viewerUserId = int.tryParse(
-      currentUser['id']?.toString() ?? '',
-    );
-
-    if (viewerUserId == null || viewerUserId < 1) {
-      return Response.json(
-        statusCode: 401,
-        body: {'error': 'اطلاعات حساب کاربری معتبر نیست.'},
-      );
-    }
+    final viewerUserId = userId;
 
     final result = await _connectionService.getConnections(
       viewerUserId: viewerUserId,
