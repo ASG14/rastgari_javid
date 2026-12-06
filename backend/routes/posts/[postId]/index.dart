@@ -44,22 +44,8 @@ Future<Response> _getPost(
   int postId,
 ) async {
   try {
-    int? currentUserId;
-
-    final authorization = context.request.headers['authorization'];
-
-    if (authorization != null && authorization.isNotEmpty) {
-      final userId = await _authenticate(context);
-
-      if (userId == null) {
-        return Response.json(
-          statusCode: 401,
-          body: {'error': 'اطلاعات حساب کاربری معتبر نیست.'},
-        );
-      }
-
-      currentUserId = userId;
-    }
+    // ورود برای مشاهده‌ی پست اختیاری است؛ در صورت ورود، قوانین دسترسی شخصی‌سازی می‌شود.
+    final currentUserId = await optionalUserId(context);
 
     final post = await postService.getPostById(
       postId: postId,

@@ -1,14 +1,12 @@
 import 'dart:developer' as developer;
 
+import 'package:backend/src/core/auth/bearer_auth.dart';
 import 'package:backend/src/features/auth/application/auth_service.dart';
-import 'package:backend/src/features/auth/data/auth_repository.dart';
 import 'package:backend/src/features/memorial_profiles/application/memorial_profile_service.dart';
 import 'package:backend/src/features/memorial_profiles/data/memorial_profile_repository.dart';
 import 'package:backend/src/features/users/application/user_public_profile_service.dart';
 import 'package:backend/src/features/users/data/user_public_profile_repository.dart';
 import 'package:dart_frog/dart_frog.dart';
-
-final _authService = AuthService(AuthRepository());
 
 final _memorialProfileService = MemorialProfileService(
   MemorialProfileRepository(),
@@ -38,41 +36,14 @@ Future<Response> onRequest(
     );
   }
 
-  final authorization = context.request.headers['authorization'];
-
-  if (authorization == null || authorization.isEmpty) {
-    return Response.json(
-      statusCode: 401,
-      body: {'error': 'برای مشاهده اطلاعات ابتدا وارد حساب شوید.'},
-    );
-  }
-
-  final parts = authorization.trim().split(RegExp(r'\s+'));
-
-  if (parts.length != 2 ||
-      parts[0].toLowerCase() != 'bearer' ||
-      parts[1].isEmpty) {
-    return Response.json(
-      statusCode: 401,
-      body: {'error': 'فرمت توکن ورود معتبر نیست.'},
-    );
-  }
-
   try {
-    final currentUser = await _authService.getCurrentUser(parts[1]);
-
-    final viewerUserId = int.tryParse(
-      currentUser['id']?.toString() ?? '',
+    final viewerUserId = await requireUserId(
+      context,
+      missingTokenMessage: 'برای مشاهده اطلاعات ابتدا وارد حساب شوید.',
+      malformedTokenMessage: 'فرمت توکن ورود معتبر نیست.',
     );
 
-    if (viewerUserId == null || viewerUserId < 1) {
-      return Response.json(
-        statusCode: 401,
-        body: {'error': 'اطلاعات حساب کاربری معتبر نیست.'},
-      );
-    }
-
-    // Apply the same privacy and block rules as the public profile.
+    // همان قوانین حریم خصوصی و مسدودسازی پروفایل عمومی اعمال می‌شود.
     final publicProfile = await _publicProfileService.getPublicProfile(
       viewerUserId: viewerUserId,
       targetUserId: targetUserId,
