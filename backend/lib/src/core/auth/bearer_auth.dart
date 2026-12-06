@@ -7,10 +7,15 @@ import 'package:dart_frog/dart_frog.dart';
 /// به‌جای ساختن AuthService در هر فایل مسیر، از همین نمونه استفاده کنید.
 final sharedAuthService = AuthService(AuthRepository());
 
+const _defaultMissingTokenMessage =
+    'برای انجام این عملیات ابتدا وارد حساب کاربری شوید.';
+const _defaultMalformedTokenMessage = 'فرمت توکن ورود معتبر نیست.';
+const _defaultInvalidUserMessage = 'اطلاعات حساب کاربری معتبر نیست.';
+
 /// توکن Bearer را از هدر Authorization برمی‌گرداند.
 ///
 /// اگر هدر وجود نداشته باشد null برمی‌گرداند و اگر فرمت آن غلط باشد AuthException پرتاب می‌کند.
-String? bearerTokenOf(Request request) {
+String? bearerTokenOf(Request request, {String? malformedMessage}) {
   final authorization = request.headers['authorization'];
 
   if (authorization == null || authorization.trim().isEmpty) {
@@ -22,19 +27,33 @@ String? bearerTokenOf(Request request) {
   if (parts.length != 2 ||
       parts[0].toLowerCase() != 'bearer' ||
       parts[1].isEmpty) {
-    throw AuthException('فرمت توکن ورود معتبر نیست.', statusCode: 401);
+    throw AuthException(
+      malformedMessage ?? _defaultMalformedTokenMessage,
+      statusCode: 401,
+    );
   }
 
   return parts[1];
 }
 
-/// شناسه‌ی کاربر واردشده را برمی‌گرداند. اگر کاربر وارد نشده باشد AuthException (401) پرتاب می‌کند.
-Future<int> requireUserId(RequestContext context) async {
-  final token = bearerTokenOf(context.request);
+/// شناسه‌ی کاربر واردشده را برمی‌گرداند.
+///
+/// اگر کاربر وارد نشده باشد یا توکن معتبر نباشد، AuthException (۴۰۱) پرتاب می‌شود.
+/// پیام‌ها را می‌توان برای هر مسیر اختصاصی کرد تا پاسخ‌های قبلی همان مسیر حفظ شوند.
+Future<int> requireUserId(
+  RequestContext context, {
+  String? missingTokenMessage,
+  String? malformedTokenMessage,
+  String? invalidUserMessage,
+}) async {
+  final token = bearerTokenOf(
+    context.request,
+    malformedMessage: malformedTokenMessage,
+  );
 
   if (token == null) {
     throw AuthException(
-      'برای انجام این عملیات ابتدا وارد حساب کاربری شوید.',
+      missingTokenMessage ?? _defaultMissingTokenMessage,
       statusCode: 401,
     );
   }
@@ -43,7 +62,10 @@ Future<int> requireUserId(RequestContext context) async {
   final userId = int.tryParse(user['id']?.toString() ?? '');
 
   if (userId == null || userId < 1) {
-    throw AuthException('اطلاعات حساب کاربری معتبر نیست.', statusCode: 401);
+    throw AuthException(
+      invalidUserMessage ?? _defaultInvalidUserMessage,
+      statusCode: 401,
+    );
   }
 
   return userId;
@@ -61,7 +83,7 @@ Future<int?> optionalUserId(RequestContext context) async {
   final userId = int.tryParse(user['id']?.toString() ?? '');
 
   if (userId == null || userId < 1) {
-    throw AuthException('اطلاعات حساب کاربری معتبر نیست.', statusCode: 401);
+    throw AuthException(_defaultInvalidUserMessage, statusCode: 401);
   }
 
   return userId;
