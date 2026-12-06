@@ -1,12 +1,12 @@
 import 'dart:developer' as developer;
 
 import 'package:backend/src/core/auth/bearer_auth.dart';
+import 'package:backend/src/core/di/app_services.dart';
 import 'package:backend/src/features/auth/application/auth_service.dart';
 import 'package:backend/src/features/comments/application/comment_service.dart';
-import 'package:backend/src/features/comments/data/comment_repository.dart';
 import 'package:dart_frog/dart_frog.dart';
 
-final commentService = CommentService(CommentRepository());
+final commentService = appServices.commentService;
 
 /// Handles GET and POST requests for a post's comments.
 Future<Response> onRequest(

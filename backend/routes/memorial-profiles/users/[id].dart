@@ -1,20 +1,14 @@
 import 'dart:developer' as developer;
 
 import 'package:backend/src/core/auth/bearer_auth.dart';
+import 'package:backend/src/core/di/app_services.dart';
 import 'package:backend/src/features/auth/application/auth_service.dart';
-import 'package:backend/src/features/memorial_profiles/application/memorial_profile_service.dart';
-import 'package:backend/src/features/memorial_profiles/data/memorial_profile_repository.dart';
 import 'package:backend/src/features/users/application/user_public_profile_service.dart';
-import 'package:backend/src/features/users/data/user_public_profile_repository.dart';
 import 'package:dart_frog/dart_frog.dart';
 
-final _memorialProfileService = MemorialProfileService(
-  MemorialProfileRepository(),
-);
+final _memorialProfileService = appServices.memorialProfileService;
 
-final _publicProfileService = UserPublicProfileService(
-  UserPublicProfileRepository(),
-);
+final _publicProfileService = appServices.userPublicProfileService;
 
 Future<Response> onRequest(
   RequestContext context,

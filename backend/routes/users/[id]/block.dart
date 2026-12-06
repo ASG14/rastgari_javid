@@ -1,12 +1,12 @@
 import 'dart:developer' as developer;
 
 import 'package:backend/src/core/auth/bearer_auth.dart';
+import 'package:backend/src/core/di/app_services.dart';
 import 'package:backend/src/features/auth/application/auth_service.dart';
 import 'package:backend/src/features/users/application/user_block_service.dart';
-import 'package:backend/src/features/users/data/user_block_repository.dart';
 import 'package:dart_frog/dart_frog.dart';
 
-final _blockService = UserBlockService(UserBlockRepository());
+final _blockService = appServices.userBlockService;
 
 Future<Response> onRequest(
   RequestContext context,

@@ -1,14 +1,12 @@
 import 'dart:developer' as developer;
 
 import 'package:backend/src/core/auth/bearer_auth.dart';
+import 'package:backend/src/core/di/app_services.dart';
 import 'package:backend/src/features/auth/application/auth_service.dart';
 import 'package:backend/src/features/users/application/user_block_query_service.dart';
-import 'package:backend/src/features/users/data/user_block_query_repository.dart';
 import 'package:dart_frog/dart_frog.dart';
 
-final _blockQueryService = UserBlockQueryService(
-  UserBlockQueryRepository(),
-);
+final _blockQueryService = appServices.userBlockQueryService;
 
 Future<Response> onRequest(RequestContext context) async {
   if (context.request.method.value != 'GET') {

@@ -1,12 +1,11 @@
 import 'dart:developer' as developer;
 
 import 'package:backend/src/core/auth/bearer_auth.dart';
+import 'package:backend/src/core/di/app_services.dart';
 import 'package:backend/src/features/auth/application/auth_service.dart';
-import 'package:backend/src/features/notifications/application/notification_service.dart';
-import 'package:backend/src/features/notifications/data/notification_repository.dart';
 import 'package:dart_frog/dart_frog.dart';
 
-final notificationService = NotificationService(NotificationRepository());
+final notificationService = appServices.notificationService;
 
 Future<Response> onRequest(RequestContext context) async {
   if (context.request.method != HttpMethod.get) {

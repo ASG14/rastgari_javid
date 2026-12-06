@@ -1,12 +1,12 @@
 import 'dart:developer' as developer;
 
 import 'package:backend/src/core/auth/bearer_auth.dart';
+import 'package:backend/src/core/di/app_services.dart';
 import 'package:backend/src/features/auth/application/auth_service.dart';
 import 'package:backend/src/features/posts/application/post_service.dart';
-import 'package:backend/src/features/posts/data/post_repository.dart';
 import 'package:dart_frog/dart_frog.dart';
 
-final postService = PostService(PostRepository());
+final postService = appServices.postService;
 
 Future<Response> onRequest(
   RequestContext context,

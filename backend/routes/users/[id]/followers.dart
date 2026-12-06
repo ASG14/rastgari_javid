@@ -1,14 +1,12 @@
 import 'dart:developer' as developer;
 
 import 'package:backend/src/core/auth/bearer_auth.dart';
+import 'package:backend/src/core/di/app_services.dart';
 import 'package:backend/src/features/auth/application/auth_service.dart';
 import 'package:backend/src/features/users/application/user_connection_query_service.dart';
-import 'package:backend/src/features/users/data/user_connection_query_repository.dart';
 import 'package:dart_frog/dart_frog.dart';
 
-final _connectionService = UserConnectionQueryService(
-  UserConnectionQueryRepository(),
-);
+final _connectionService = appServices.userConnectionQueryService;
 
 /// Handles GET requests for a user's followers.
 Future<Response> onRequest(

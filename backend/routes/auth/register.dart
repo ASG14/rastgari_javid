@@ -1,9 +1,9 @@
 import 'dart:io';
 import 'package:backend/src/features/auth/application/auth_service.dart';
-import 'package:backend/src/features/auth/data/auth_repository.dart';
+import 'package:backend/src/core/di/app_services.dart';
 import 'package:dart_frog/dart_frog.dart';
 
-final _authService = AuthService(AuthRepository());
+final _authService = appServices.authService;
 
 Future<Response> onRequest(RequestContext context) async {
   if (context.request.method.value != 'POST') {

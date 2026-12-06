@@ -1,14 +1,12 @@
 import 'dart:developer' as developer;
 
 import 'package:backend/src/core/auth/bearer_auth.dart';
+import 'package:backend/src/core/di/app_services.dart';
 import 'package:backend/src/features/auth/application/auth_service.dart';
 import 'package:backend/src/features/users/application/follow_request_query_service.dart';
-import 'package:backend/src/features/users/data/follow_request_query_repository.dart';
 import 'package:dart_frog/dart_frog.dart';
 
-final _queryService = FollowRequestQueryService(
-  FollowRequestQueryRepository(),
-);
+final _queryService = appServices.followRequestQueryService;
 
 /// Handles GET requests for incoming follow requests.
 Future<Response> onRequest(RequestContext context) async {
