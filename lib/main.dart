@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'app/app_shell.dart';
+import 'core/design/app_theme_controller.dart';
+import 'core/design/app_typography.dart';
+import 'core/design/design_context.dart';
 import 'core/network/api_client.dart';
+import 'core/theme/app_spacing.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/auth/models/auth_user.dart';
@@ -72,25 +76,38 @@ class _RastgariJavidAppState extends State<RastgariJavidApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'رستگاری جاوید',
-      debugShowCheckedModeBanner: false,
-      themeMode: ThemeMode.light,
-      theme: AppTheme.light(),
-      home: _buildHome(),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: AppThemeController.mode,
+      builder: (context, mode, _) {
+        return MaterialApp(
+          title: 'رستگاری جاوید',
+          debugShowCheckedModeBanner: false,
+          themeMode: mode,
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          home: Builder(builder: (context) => _buildHome(context)),
+        );
+      },
     );
   }
 
-  Widget _buildHome() {
+  Widget _buildHome(BuildContext context) {
+    final colors = context.colors;
+
     if (_isCheckingSession) {
-      return const Scaffold(
+      return Scaffold(
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircularProgressIndicator(),
-              SizedBox(height: 16),
-              Text('در حال بررسی وضعیت ورود...'),
+              CircularProgressIndicator(color: colors.primary),
+              const SizedBox(height: AppSpacing.s5),
+              Text(
+                'در حال بررسی وضعیت ورود...',
+                style: AppTypography.t7.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
             ],
           ),
         ),
@@ -102,24 +119,32 @@ class _RastgariJavidAppState extends State<RastgariJavidApp> {
         body: SafeArea(
           child: Center(
             child: Padding(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(AppSpacing.s7),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.cloud_off_outlined,
                     size: 64,
-                    color: Colors.orange,
+                    color: colors.warning,
                   ),
-                  const SizedBox(height: 16),
-                  const Text(
+                  const SizedBox(height: AppSpacing.s5),
+                  Text(
                     'بررسی وضعیت ورود ناموفق بود.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                    style: AppTypography.t4.copyWith(
+                      color: colors.textPrimary,
+                    ),
                   ),
-                  const SizedBox(height: 12),
-                  Text(_sessionError!, textAlign: TextAlign.center),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppSpacing.s4),
+                  Text(
+                    _sessionError!,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.t7.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.s7),
                   FilledButton(
                     onPressed: _restoreSession,
                     child: const Text('تلاش مجدد'),
