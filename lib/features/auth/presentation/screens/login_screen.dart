@@ -2,6 +2,8 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/ui/app_snackbar.dart';
+
 import '../../../../core/design/design.dart';
 import '../../data/auth_repository.dart';
 import 'register_screen.dart';
@@ -64,12 +66,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (error) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error.toString()),
-          backgroundColor: context.colors.error,
-        ),
-      );
+      AppSnackbar.showError(context, error.toString());
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);

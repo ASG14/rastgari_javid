@@ -363,12 +363,7 @@ class _UserProfileScreenState extends State<UserProfileScreen>
     } catch (error) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('عملیات انجام نشد: $error'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppSnackbar.show(context, 'عملیات انجام نشد: $error');
     } finally {
       if (mounted) {
         setState(() => _isUpdatingRelationship = false);

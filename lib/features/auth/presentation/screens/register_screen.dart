@@ -2,6 +2,8 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/ui/app_snackbar.dart';
+
 import '../../../../core/design/design.dart';
 import '../../data/auth_repository.dart';
 
@@ -61,23 +63,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('ثبت‌نام ${user.displayName} با موفقیت انجام شد.'),
-          backgroundColor: context.colors.success,
-        ),
+      AppSnackbar.showSuccess(
+        context,
+        'ثبت‌نام ${user.displayName} با موفقیت انجام شد.',
       );
 
       Navigator.of(context).pop();
     } catch (error) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error.toString()),
-          backgroundColor: context.colors.error,
-        ),
-      );
+      AppSnackbar.showError(context, error.toString());
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);

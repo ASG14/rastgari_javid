@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/ui/app_snackbar.dart';
+
 import '../../core/design/design.dart';
 
 import 'widgets/app_bottom_navigation.dart';
@@ -123,12 +125,7 @@ class _MainNavigationState extends State<MainNavigation> {
       _user = updatedUser;
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('پروفایل با موفقیت به‌روزرسانی شد.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    AppSnackbar.show(context, 'پروفایل با موفقیت به‌روزرسانی شد.');
   }
 
   Future<void> _logout() async {
@@ -153,12 +150,7 @@ class _MainNavigationState extends State<MainNavigation> {
     } catch (error) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('خروج از حساب با خطا مواجه شد: $error'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppSnackbar.show(context, 'خروج از حساب با خطا مواجه شد: $error');
 
       setState(() {
         _isLoggingOut = false;
@@ -172,12 +164,7 @@ class _MainNavigationState extends State<MainNavigation> {
       _currentIndex = 0;
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('نوشته با موفقیت منتشر شد.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    AppSnackbar.show(context, 'نوشته با موفقیت منتشر شد.');
   }
 
   void _handleMemorialProfileCreated() {
@@ -186,12 +173,7 @@ class _MainNavigationState extends State<MainNavigation> {
       _currentIndex = 4;
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('پروفایل عزیز آسمانی با موفقیت ثبت شد.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    AppSnackbar.show(context, 'پروفایل عزیز آسمانی با موفقیت ثبت شد.');
   }
 
   void _handleDestinationSelected(int index) => _selectTab(index);

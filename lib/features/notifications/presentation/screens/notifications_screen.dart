@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/ui/app_snackbar.dart';
+
 import '../../../../core/design/design.dart';
 
 import '../../../../app/navigation/app_navigation.dart';
@@ -83,13 +85,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         } catch (_) {
           if (!mounted) return;
 
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'اعلان‌ها نمایش داده شدند، اما خوانده‌شدن آن‌ها ثبت نشد.',
-              ),
-              behavior: SnackBarBehavior.floating,
-            ),
+          AppSnackbar.show(
+            context,
+            'اعلان‌ها نمایش داده شدند، اما خوانده‌شدن آن‌ها ثبت نشد.',
           );
         }
       }
@@ -142,14 +140,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     } catch (error) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text('باز کردن دیدگاه ناموفق بود: $error'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      AppSnackbar.showError(context, 'باز کردن دیدگاه ناموفق بود: $error');
     }
   }
 
@@ -189,15 +180,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             : 'درخواست دنبال‌کردن رد شد.';
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            accept
-                ? 'درخواست با موفقیت پذیرفته شد.'
-                : 'درخواست با موفقیت رد شد.',
-          ),
-          behavior: SnackBarBehavior.floating,
-        ),
+      AppSnackbar.show(
+        context,
+        accept ? 'درخواست با موفقیت پذیرفته شد.' : 'درخواست با موفقیت رد شد.',
       );
     } catch (error) {
       if (!mounted) return;
@@ -206,12 +191,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         _processingFollowRequests.remove(notification.id);
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('انجام عملیات ناموفق بود: $error'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppSnackbar.showError(context, 'انجام عملیات ناموفق بود: $error');
     }
   }
 

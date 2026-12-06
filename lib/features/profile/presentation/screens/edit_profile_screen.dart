@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/ui/app_snackbar.dart';
+
 import '../../../../core/design/design.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../auth/models/auth_user.dart';
@@ -108,12 +110,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     } catch (error) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('ذخیره تغییرات انجام نشد: $error'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppSnackbar.show(context, 'ذخیره تغییرات انجام نشد: $error');
     } finally {
       if (mounted) {
         setState(() => _isSaving = false);
