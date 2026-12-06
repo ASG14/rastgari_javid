@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/design/design.dart';
 
-import '../../../../core/network/api_client.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../../core/network/access_token.dart';
+import '../../../../core/ui/app_snackbar.dart';
 import '../../data/memorial_profiles_repository.dart';
 import '../../models/memorial_profile.dart';
 import '../../utils/jalali_date.dart';
@@ -46,14 +47,11 @@ class _MemorialProfileDetailScreenState
     _loadProfile();
   }
 
-  Future<String> _readToken() async {
-    final token = await widget.authRepository.readAccessToken();
-
-    if (token == null || token.isEmpty) {
-      throw const ApiException('نشست کاربری معتبر نیست. دوباره وارد شوید.');
-    }
-
-    return token;
+  Future<String> _readToken() {
+    return requireAccessToken(
+      widget.authRepository.readAccessToken,
+      message: 'نشست کاربری معتبر نیست. دوباره وارد شوید.',
+    );
   }
 
   Future<void> _loadProfile() async {
@@ -254,11 +252,7 @@ class _MemorialProfileDetailScreenState
   void _showMessage(String message) {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-      );
+    AppSnackbar.show(context, message);
   }
 
   Widget _buildInformationRow(

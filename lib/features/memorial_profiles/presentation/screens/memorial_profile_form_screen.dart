@@ -8,6 +8,7 @@ import '../../../auth/data/auth_repository.dart';
 import '../../data/memorial_profiles_repository.dart';
 import '../../models/memorial_profile.dart';
 import '../../utils/jalali_date.dart';
+import '../../../../core/ui/app_snackbar.dart';
 
 class MemorialProfileFormScreen extends StatefulWidget {
   const MemorialProfileFormScreen({
@@ -468,11 +469,7 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-      );
+    AppSnackbar.show(context, message);
   }
 
   Widget _buildSectionTitle(
