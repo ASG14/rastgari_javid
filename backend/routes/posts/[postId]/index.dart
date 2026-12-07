@@ -44,7 +44,8 @@ Future<Response> _getPost(
   int postId,
 ) async {
   try {
-    // ورود برای مشاهده‌ی پست اختیاری است؛ در صورت ورود، قوانین دسترسی شخصی‌سازی می‌شود.
+    // ورود برای مشاهده‌ی پست اختیاری است.
+    // در صورت ورود، قوانین دسترسی شخصی‌سازی می‌شود.
     final currentUserId = await optionalUserId(context);
 
     final post = await postService.getPostById(

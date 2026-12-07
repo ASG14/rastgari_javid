@@ -14,7 +14,8 @@ const _defaultInvalidUserMessage = 'اطلاعات حساب کاربری معت�
 
 /// توکن Bearer را از هدر Authorization برمی‌گرداند.
 ///
-/// اگر هدر وجود نداشته باشد null برمی‌گرداند و اگر فرمت آن غلط باشد AuthException پرتاب می‌کند.
+/// اگر هدر وجود نداشته باشد null برمی‌گرداند.
+/// اگر فرمت آن غلط باشد AuthException پرتاب می‌کند.
 String? bearerTokenOf(Request request, {String? malformedMessage}) {
   final authorization = request.headers['authorization'];
 
@@ -77,7 +78,8 @@ Future<Map<String, dynamic>> requireCurrentUser(
   );
 }
 
-/// شناسه‌ی کاربر واردشده را برمی‌گرداند؛ در نبود یا خرابی توکن AuthException (۴۰۱) پرتاب می‌شود.
+/// شناسه‌ی کاربر واردشده را برمی‌گرداند.
+/// در نبود یا خرابی توکن AuthException (۴۰۱) پرتاب می‌شود.
 Future<int> requireUserIdFor(
   Request request, {
   String? missingTokenMessage,
@@ -109,9 +111,11 @@ Future<int> requireUserId(
   );
 }
 
-/// شناسه‌ی کاربر در صورت ورود برمی‌گرداند؛ برای مسیرهای عمومی که نمای ویژه‌ی کاربر دارند.
+/// شناسه‌ی کاربر را در صورت ورود برمی‌گرداند.
+/// برای مسیرهای عمومی که نمای ویژه‌ی کاربر دارند.
 ///
-/// اگر هدری نباشد null برمی‌گرداند. اگر هدر باشد ولی معتبر نباشد، AuthException پرتاب می‌شود.
+/// اگر هدری نباشد null برمی‌گرداند.
+/// اگر هدر باشد ولی معتبر نباشد، AuthException پرتاب می‌شود.
 Future<int?> optionalUserIdFor(Request request) async {
   final token = bearerTokenOf(request);
 

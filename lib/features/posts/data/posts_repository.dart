@@ -98,16 +98,13 @@ class PostsRepository {
 
     final normalizedCursor = cursor?.trim();
 
-    final cursorValue = (normalizedCursor?.isNotEmpty ?? false)
-        ? normalizedCursor
-        : null;
-
     final uri = Uri(
       path: endpoint,
       queryParameters: {
         'limit': limit.toString(),
-        'cursor': ?cursorValue,
-        if (scope != null) 'scope': scope,
+        if (normalizedCursor != null && normalizedCursor.isNotEmpty)
+          'cursor': normalizedCursor,
+        'scope': ?scope,
       },
     );
 
