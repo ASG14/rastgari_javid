@@ -1,4 +1,5 @@
 import 'package:backend/src/core/database/database_pool.dart';
+import 'package:backend/src/core/database/post_visibility_sql.dart';
 import 'package:postgres/postgres.dart';
 
 /// Provides database operations for posts and post interactions.
@@ -38,39 +39,9 @@ class PostRepository {
         JOIN public.users AS u ON u.id = p.user_id
         LEFT JOIN public.post_stats AS s ON s.post_id = p.id
         WHERE p.id = @postId
-          AND p.status = 'published'
-          AND p.deleted_at IS NULL
-          AND u.status = 'active'
-          AND u.deleted_at IS NULL
+          AND ${PostVisibilitySql.publishedPostOfActiveAuthor(post: 'p', author: 'u')}
 
-          AND (
-            p.user_id = CAST(@currentUserId AS BIGINT)
-
-            OR (
-              p.visibility = 'public'
-              AND (
-                u.is_private = FALSE
-                OR EXISTS (
-                  SELECT 1
-                  FROM public.user_follows AS uf
-                  WHERE uf.follower_user_id =
-                    CAST(@currentUserId AS BIGINT)
-                    AND uf.following_user_id = u.id
-                )
-              )
-            )
-
-            OR (
-              p.visibility = 'followers'
-              AND EXISTS (
-                SELECT 1
-                FROM public.user_follows AS uf
-                WHERE uf.follower_user_id =
-                  CAST(@currentUserId AS BIGINT)
-                  AND uf.following_user_id = u.id
-              )
-            )
-          )
+          AND ${PostVisibilitySql.visibleToViewer(post: 'p', author: 'u', viewer: '@currentUserId')}
 
           AND (
             CAST(@currentUserId AS BIGINT) IS NULL
@@ -149,34 +120,7 @@ class PostRepository {
           AND u.deleted_at IS NULL
           AND u.status = 'active'
 
-          AND (
-            p.user_id = CAST(@currentUserId AS BIGINT)
-
-            OR (
-              p.visibility = 'public'
-              AND (
-                u.is_private = FALSE
-                OR EXISTS (
-                  SELECT 1
-                  FROM public.user_follows AS uf
-                  WHERE uf.follower_user_id =
-                    CAST(@currentUserId AS BIGINT)
-                    AND uf.following_user_id = u.id
-                )
-              )
-            )
-
-            OR (
-              p.visibility = 'followers'
-              AND EXISTS (
-                SELECT 1
-                FROM public.user_follows AS uf
-                WHERE uf.follower_user_id =
-                  CAST(@currentUserId AS BIGINT)
-                  AND uf.following_user_id = u.id
-              )
-            )
-          )
+          AND ${PostVisibilitySql.visibleToViewer(post: 'p', author: 'u', viewer: '@currentUserId')}
 
           AND (
             @followingOnly = FALSE
@@ -282,10 +226,7 @@ class PostRepository {
         LEFT JOIN public.post_stats AS s ON s.post_id = p.id
         WHERE
           p.user_id = @userId
-          AND p.status = 'published'
-          AND p.deleted_at IS NULL
-          AND u.status = 'active'
-          AND u.deleted_at IS NULL
+          AND ${PostVisibilitySql.publishedPostOfActiveAuthor(post: 'p', author: 'u')}
 
           AND (
             CAST(@cursorPostId AS BIGINT) IS NULL
@@ -368,37 +309,9 @@ class PostRepository {
         LEFT JOIN public.post_stats AS s ON s.post_id = p.id
         WHERE
           p.user_id = @targetUserId
-          AND p.status = 'published'
-          AND p.deleted_at IS NULL
-          AND u.status = 'active'
-          AND u.deleted_at IS NULL
+          AND ${PostVisibilitySql.publishedPostOfActiveAuthor(post: 'p', author: 'u')}
 
-          AND (
-            p.user_id = @currentUserId
-
-            OR (
-              p.visibility = 'public'
-              AND (
-                u.is_private = FALSE
-                OR EXISTS (
-                  SELECT 1
-                  FROM public.user_follows AS uf
-                  WHERE uf.follower_user_id = @currentUserId
-                    AND uf.following_user_id = u.id
-                )
-              )
-            )
-
-            OR (
-              p.visibility = 'followers'
-              AND EXISTS (
-                SELECT 1
-                FROM public.user_follows AS uf
-                WHERE uf.follower_user_id = @currentUserId
-                  AND uf.following_user_id = u.id
-              )
-            )
-          )
+          AND ${PostVisibilitySql.visibleToViewer(post: 'p', author: 'u', viewer: '@currentUserId')}
 
           AND NOT EXISTS (
             SELECT 1
@@ -631,10 +544,7 @@ class PostRepository {
           FROM public.posts AS p
           JOIN public.users AS u ON u.id = p.user_id
           WHERE p.id = @postId
-            AND p.status = 'published'
-            AND p.deleted_at IS NULL
-            AND u.status = 'active'
-            AND u.deleted_at IS NULL
+            AND ${PostVisibilitySql.publishedPostOfActiveAuthor(post: 'p', author: 'u')}
 
             AND (
               p.user_id = @userId
