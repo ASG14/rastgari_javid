@@ -1,3 +1,4 @@
+
 import 'dart:developer' as developer;
 
 import 'package:backend/src/core/auth/bearer_auth.dart';
@@ -27,9 +28,7 @@ Future<Response> onRequest(RequestContext context) async {
 
 Future<Response> _getPosts(RequestContext context) async {
   try {
-    // ورود اختیاری است؛ برای فید عمومی لازم نیست، برای فید دوستان لازم است.
     final currentUserId = await optionalUserId(context);
-
     final queryParameters = context.request.uri.queryParameters;
 
     final limitValue = queryParameters['limit'];
@@ -45,7 +44,6 @@ Future<Response> _getPosts(RequestContext context) async {
     }
 
     final cursor = queryParameters['cursor'];
-
     final scope = queryParameters['scope'] ?? 'all';
 
     if (scope != 'all' && scope != 'following') {

@@ -1,3 +1,4 @@
+
 import 'package:backend/src/features/auth/application/auth_service.dart';
 import 'package:backend/src/features/auth/data/auth_repository.dart';
 import 'package:backend/src/features/comments/application/comment_service.dart';
@@ -10,7 +11,9 @@ import 'package:backend/src/features/media/domain/media_storage.dart';
 import 'package:backend/src/features/media/infrastructure/local_media_storage.dart';
 import 'package:backend/src/features/notifications/application/notification_service.dart';
 import 'package:backend/src/features/notifications/data/notification_repository.dart';
+import 'package:backend/src/features/posts/application/post_media_service.dart';
 import 'package:backend/src/features/posts/application/post_service.dart';
+import 'package:backend/src/features/posts/data/post_media_repository.dart';
 import 'package:backend/src/features/posts/data/post_repository.dart';
 import 'package:backend/src/features/users/application/follow_request_query_service.dart';
 import 'package:backend/src/features/users/application/user_block_query_service.dart';
@@ -33,6 +36,7 @@ class AppServices {
   AppServices({
     AuthService? authService,
     PostService? postService,
+    PostMediaService? postMediaService,
     CommentService? commentService,
     NotificationService? notificationService,
     MemorialProfileService? memorialProfileService,
@@ -47,6 +51,7 @@ class AppServices {
     MediaStorage? mediaStorage,
   }) : _authService = authService,
        _postService = postService,
+       _postMediaService = postMediaService,
        _commentService = commentService,
        _notificationService = notificationService,
        _memorialProfileService = memorialProfileService,
@@ -62,6 +67,7 @@ class AppServices {
 
   AuthService? _authService;
   PostService? _postService;
+  PostMediaService? _postMediaService;
   CommentService? _commentService;
   NotificationService? _notificationService;
   MemorialProfileService? _memorialProfileService;
@@ -80,6 +86,10 @@ class AppServices {
 
   /// Post application service.
   PostService get postService => _postService ??= PostService(PostRepository());
+
+  /// Post media application service.
+  PostMediaService get postMediaService =>
+      _postMediaService ??= PostMediaService(PostMediaRepository());
 
   /// Comment application service.
   CommentService get commentService =>

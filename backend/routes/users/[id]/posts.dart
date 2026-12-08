@@ -1,12 +1,15 @@
+
 import 'dart:developer' as developer;
 
 import 'package:backend/src/core/auth/bearer_auth.dart';
 import 'package:backend/src/core/di/app_services.dart';
 import 'package:backend/src/features/auth/application/auth_service.dart';
+import 'package:backend/src/features/posts/application/post_media_service.dart';
 import 'package:backend/src/features/posts/application/post_service.dart';
 import 'package:dart_frog/dart_frog.dart';
 
 final _postService = appServices.postService;
+final _postMediaService = appServices.postMediaService;
 
 Future<Response> onRequest(
   RequestContext context,
@@ -75,6 +78,11 @@ Future<Response> onRequest(
       limit: limit,
       cursor: queryParameters['cursor'],
     );
+
+    final posts = (page['data'] as List<dynamic>)
+        .cast<Map<String, dynamic>>();
+
+    page['data'] = await _postMediaService.attachToPosts(posts);
 
     return Response.json(
       body: {

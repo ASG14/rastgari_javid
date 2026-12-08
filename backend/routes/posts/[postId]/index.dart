@@ -1,12 +1,15 @@
+
 import 'dart:developer' as developer;
 
 import 'package:backend/src/core/auth/bearer_auth.dart';
 import 'package:backend/src/core/di/app_services.dart';
 import 'package:backend/src/features/auth/application/auth_service.dart';
+import 'package:backend/src/features/posts/application/post_media_service.dart';
 import 'package:backend/src/features/posts/application/post_service.dart';
 import 'package:dart_frog/dart_frog.dart';
 
 final postService = appServices.postService;
+final postMediaService = appServices.postMediaService;
 
 Future<Response> onRequest(
   RequestContext context,
@@ -44,8 +47,6 @@ Future<Response> _getPost(
   int postId,
 ) async {
   try {
-    // ورود برای مشاهده‌ی پست اختیاری است.
-    // در صورت ورود، قوانین دسترسی شخصی‌سازی می‌شود.
     final currentUserId = await optionalUserId(context);
 
     final post = await postService.getPostById(
@@ -60,7 +61,11 @@ Future<Response> _getPost(
       );
     }
 
-    return Response.json(body: {'data': post});
+    final enriched = await postMediaService.attachToPosts([post]);
+
+    return Response.json(
+      body: {'data': enriched.first},
+    );
   } on AuthException catch (error) {
     return Response.json(
       statusCode: error.statusCode,
@@ -131,10 +136,12 @@ Future<Response> _updatePost(
       );
     }
 
+    final enriched = await postMediaService.attachToPosts([post]);
+
     return Response.json(
       body: {
         'message': 'پست با موفقیت ویرایش شد.',
-        'data': post,
+        'data': enriched.first,
       },
     );
   } on AuthException catch (error) {
