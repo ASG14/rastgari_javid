@@ -10,28 +10,12 @@ class MediaProcessingJobRepository {
   /// Returns null when no eligible job is available.
   Future<Map<String, dynamic>?> claimNextJob({
     required String workerId,
-    Duration leaseDuration = const Duration(minutes: 2),
+    Duration leaseDuration = const Duration(minutes: 10),
   }) async {
-    final normalizedWorkerId = workerId.trim();
-
-    if (normalizedWorkerId.isEmpty || normalizedWorkerId.length > 120) {
-      throw ArgumentError.value(
-        workerId,
-        'workerId',
-        'Worker ID must contain between 1 and 120 characters.',
-      );
-    }
-
-    if (leaseDuration.inSeconds < 1) {
-      throw ArgumentError.value(
-        leaseDuration,
-        'leaseDuration',
-        'Lease duration must be at least one second.',
-      );
-    }
+    _validateWorkerId(workerId);
+    _validateLeaseDuration(leaseDuration);
 
     return database.runTx((session) async {
-      // Permanently fail jobs whose lease expired after their final attempt.
       await session.execute(
         Sql.named('''
           WITH exhausted_jobs AS (
@@ -118,6 +102,8 @@ class MediaProcessingJobRepository {
             assets.mime_type,
             assets.size_bytes,
             assets.checksum_sha256,
+            assets.original_size_bytes,
+            assets.original_checksum_sha256,
             assets.width,
             assets.height,
             assets.duration_ms,
@@ -137,7 +123,7 @@ class MediaProcessingJobRepository {
           LIMIT 1
         '''),
         parameters: {
-          'workerId': normalizedWorkerId,
+          'workerId': workerId,
           'leaseSeconds': leaseDuration.inSeconds,
         },
       );
@@ -148,22 +134,67 @@ class MediaProcessingJobRepository {
     });
   }
 
+  /// Renews the active lease owned by [workerId].
+  ///
+  /// Returns false if the lease expired or another worker owns the job.
+  Future<bool> renewJobLease({
+    required int jobId,
+    required String workerId,
+    Duration leaseDuration = const Duration(minutes: 10),
+  }) async {
+    _validateWorkerId(workerId);
+    _validateLeaseDuration(leaseDuration);
+
+    final result = await database.execute(
+      Sql.named('''
+        UPDATE public.media_processing_jobs
+        SET
+          locked_until = CURRENT_TIMESTAMP
+            + (@leaseSeconds * INTERVAL '1 second'),
+          updated_at = CURRENT_TIMESTAMP
+        WHERE id = @jobId
+          AND status = 'processing'
+          AND locked_by = @workerId
+          AND locked_until > CURRENT_TIMESTAMP
+        RETURNING id
+      '''),
+      parameters: {
+        'jobId': jobId,
+        'workerId': workerId,
+        'leaseSeconds': leaseDuration.inSeconds,
+      },
+    );
+
+    return result.isNotEmpty;
+  }
+
   /// Marks a job as completed and its media asset as ready.
   ///
-  /// The worker must still own an active lease.
-  /// Returns false if the job is no longer owned by this worker
-  /// or its lease has expired.
+  /// The final file size and checksum are persisted atomically with
+  /// the completed job state.
+  ///
+  /// Returns false if the job is no longer owned by this worker.
   Future<bool> completeJob({
     required int jobId,
     required String workerId,
+    required int finalSizeBytes,
+    required String finalChecksum,
   }) {
-    final normalizedWorkerId = workerId.trim();
+    _validateWorkerId(workerId);
 
-    if (normalizedWorkerId.isEmpty || normalizedWorkerId.length > 120) {
+    if (finalSizeBytes <= 0) {
       throw ArgumentError.value(
-        workerId,
-        'workerId',
-        'Worker ID must contain between 1 and 120 characters.',
+        finalSizeBytes,
+        'finalSizeBytes',
+        'Final file size must be greater than zero.',
+      );
+    }
+
+    if (!RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(finalChecksum)) {
+      throw ArgumentError.value(
+        finalChecksum,
+        'finalChecksum',
+        'Final checksum must be a SHA-256 hexadecimal string.',
       );
     }
 
@@ -186,7 +217,7 @@ class MediaProcessingJobRepository {
         '''),
         parameters: {
           'jobId': jobId,
-          'workerId': normalizedWorkerId,
+          'workerId': workerId,
         },
       );
 
@@ -200,6 +231,8 @@ class MediaProcessingJobRepository {
           UPDATE public.media_assets
           SET
             processing_status = 'ready',
+            size_bytes = @sizeBytes,
+            checksum_sha256 = @checksum,
             updated_at = CURRENT_TIMESTAMP
           WHERE id = @mediaAssetId
             AND processing_status = 'processing'
@@ -207,11 +240,12 @@ class MediaProcessingJobRepository {
         '''),
         parameters: {
           'mediaAssetId': mediaAssetId,
+          'sizeBytes': finalSizeBytes,
+          'checksum': finalChecksum.toLowerCase(),
         },
       );
 
       if (assetResult.isEmpty) {
-        // Throwing inside the transaction rolls back the job update too.
         throw StateError(
           'The media asset could not be marked as ready.',
         );
@@ -226,24 +260,14 @@ class MediaProcessingJobRepository {
   /// Once the maximum number of attempts is reached, the job and its
   /// media asset are marked as failed.
   ///
-  /// The worker must still own an active lease.
-  /// Returns false if the job is no longer owned by this worker
-  /// or its lease has expired.
+  /// Returns false if the job is no longer owned by this worker.
   Future<bool> failJob({
     required int jobId,
     required String workerId,
     required String error,
     Duration retryDelay = const Duration(minutes: 2),
   }) {
-    final normalizedWorkerId = workerId.trim();
-
-    if (normalizedWorkerId.isEmpty || normalizedWorkerId.length > 120) {
-      throw ArgumentError.value(
-        workerId,
-        'workerId',
-        'Worker ID must contain between 1 and 120 characters.',
-      );
-    }
+    _validateWorkerId(workerId);
 
     if (retryDelay.isNegative) {
       throw ArgumentError.value(
@@ -274,7 +298,7 @@ class MediaProcessingJobRepository {
         '''),
         parameters: {
           'jobId': jobId,
-          'workerId': normalizedWorkerId,
+          'workerId': workerId,
         },
       );
 
@@ -326,5 +350,25 @@ class MediaProcessingJobRepository {
 
       return true;
     });
+  }
+
+  void _validateWorkerId(String workerId) {
+    if (workerId.trim().isEmpty || workerId.length > 120) {
+      throw ArgumentError.value(
+        workerId,
+        'workerId',
+        'Worker ID must contain between 1 and 120 characters.',
+      );
+    }
+  }
+
+  void _validateLeaseDuration(Duration duration) {
+    if (duration.inSeconds < 1) {
+      throw ArgumentError.value(
+        duration,
+        'leaseDuration',
+        'Lease duration must be at least one second.',
+      );
+    }
   }
 }
