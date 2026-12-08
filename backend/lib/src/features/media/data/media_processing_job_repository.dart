@@ -1,4 +1,3 @@
-
 import 'package:backend/src/core/database/database_pool.dart';
 import 'package:postgres/postgres.dart';
 
@@ -171,8 +170,7 @@ class MediaProcessingJobRepository {
 
       if (result.isEmpty) return false;
 
-      final mediaAssetId =
-          result.first.toColumnMap()['media_asset_id'] as int;
+      final mediaAssetId = result.first.toColumnMap()['media_asset_id'] as int;
 
       await session.execute(
         Sql.named('''

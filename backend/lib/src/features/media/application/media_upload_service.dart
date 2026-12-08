@@ -1,13 +1,12 @@
-
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:backend/src/features/media/data/media_upload_repository.dart';
 import 'package:backend/src/features/media/domain/media_storage.dart';
 
 /// Application service for resumable media uploads.
 class MediaUploadService {
-  /// Creates the upload service.
   MediaUploadService({
     required MediaUploadRepository repository,
     required MediaStorage storage,
@@ -31,7 +30,6 @@ class MediaUploadService {
     'audio',
   };
 
-  /// Creates a resumable upload session.
   Future<Map<String, dynamic>> createSession({
     required int userId,
     required String mediaType,
@@ -80,8 +78,7 @@ class MediaUploadService {
     final filename = _normalizeFilename(originalFilename);
     final sessionKey = _generateSessionKey();
 
-    final temporaryKey =
-        'temporary/uploads/$userId/$sessionKey.upload';
+    final temporaryKey = 'temporary/uploads/$userId/$sessionKey.upload';
 
     final expiresAt = DateTime.now().toUtc().add(sessionLifetime);
 
@@ -108,7 +105,6 @@ class MediaUploadService {
     }
   }
 
-  /// Returns the current upload state.
   Future<Map<String, dynamic>> getSession({
     required String sessionKey,
     required int userId,
@@ -128,7 +124,6 @@ class MediaUploadService {
     return _publicSession(session);
   }
 
-  /// Writes one chunk and advances the committed offset.
   Future<Map<String, dynamic>> appendChunk({
     required String sessionKey,
     required int userId,
@@ -160,8 +155,7 @@ class MediaUploadService {
           );
         }
 
-        final temporaryKey =
-            'temporary/uploads/$userId/$sessionKey.upload';
+        final temporaryKey = 'temporary/uploads/$userId/$sessionKey.upload';
 
         final actualLength = await _storage.length(temporaryKey);
 
@@ -179,7 +173,6 @@ class MediaUploadService {
           );
         }
 
-        // Remove bytes written before a previous interrupted DB commit.
         if (actualLength > committedOffset) {
           await _storage.truncate(
             key: temporaryKey,
@@ -196,6 +189,105 @@ class MediaUploadService {
     );
 
     return _publicSession(result);
+  }
+
+  /// Verifies and finalizes a completely uploaded file.
+  Future<Map<String, dynamic>> finalizeSession({
+    required String sessionKey,
+    required int userId,
+  }) async {
+    final session = await _repository.getOwnedSession(
+      sessionKey: sessionKey,
+      userId: userId,
+    );
+
+    if (session == null) {
+      throw const MediaUploadException(
+        'نشست آپلود پیدا نشد.',
+        statusCode: 404,
+      );
+    }
+
+    // The repository handles completed sessions idempotently.
+    if (session['status'] == 'completed') {
+      return _repository.finalizeSession(
+        sessionKey: sessionKey,
+        userId: userId,
+        permanentStorageKey: '',
+        checksum: '',
+        promoteObject: (_) async {},
+      );
+    }
+
+    if (session['status'] != 'uploaded') {
+      throw const MediaUploadException(
+        'فایل هنوز به‌طور کامل دریافت نشده است.',
+        statusCode: 409,
+      );
+    }
+
+    final expectedSize = (session['expected_size_bytes'] as num).toInt();
+
+    final temporaryKey = session['temporary_storage_key'] as String;
+
+    final actualLength = await _storage.length(temporaryKey);
+
+    if (actualLength == null || actualLength != expectedSize) {
+      throw const MediaUploadException(
+        'اندازه فایل ذخیره‌شده با اندازه مورد انتظار مطابقت ندارد.',
+        statusCode: 422,
+      );
+    }
+
+    final calculatedChecksum = await sha256
+        .bind(_storage.read(temporaryKey))
+        .first;
+
+    final checksum = calculatedChecksum.toString();
+
+    final expectedChecksum = session['expected_checksum_sha256'] as String?;
+
+    if (expectedChecksum != null &&
+        expectedChecksum.toLowerCase() != checksum) {
+      throw const MediaUploadException(
+        'Checksum فایل با مقدار اعلام‌شده مطابقت ندارد.',
+        statusCode: 422,
+      );
+    }
+
+    final permanentKey = 'original/$userId/$sessionKey';
+
+    var promoted = false;
+
+    try {
+      final result = await _repository.finalizeSession(
+        sessionKey: sessionKey,
+        userId: userId,
+        permanentStorageKey: permanentKey,
+        checksum: checksum,
+        promoteObject: (key) async {
+          await _storage.promote(
+            temporaryKey: key,
+            destinationKey: permanentKey,
+          );
+          promoted = true;
+        },
+      );
+
+      return result;
+    } catch (_) {
+      // Compensate if the database transaction failed after
+      // the physical file was moved.
+      if (promoted &&
+          await _storage.exists(permanentKey) &&
+          !await _storage.exists(temporaryKey)) {
+        await _storage.promote(
+          temporaryKey: permanentKey,
+          destinationKey: temporaryKey,
+        );
+      }
+      rethrow;
+    }
   }
 
   int _maximumSize(String mediaType) {
@@ -217,7 +309,10 @@ class MediaUploadService {
     ).hasMatch(mimeType);
   }
 
-  bool _mimeMatchesMediaType(String mimeType, String mediaType) {
+  bool _mimeMatchesMediaType(
+    String mimeType,
+    String mediaType,
+  ) {
     return mimeType.toLowerCase().startsWith('$mediaType/');
   }
 
@@ -232,9 +327,7 @@ class MediaUploadService {
 
     if (normalized.isEmpty) return null;
 
-    return normalized.length > 255
-        ? normalized.substring(0, 255)
-        : normalized;
+    return normalized.length > 255 ? normalized.substring(0, 255) : normalized;
   }
 
   String _generateSessionKey() {

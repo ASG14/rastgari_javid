@@ -1,19 +1,14 @@
-
 import 'package:backend/src/core/database/database_pool.dart';
 import 'package:postgres/postgres.dart';
 
 /// Represents an upload-related application error.
 class MediaUploadException implements Exception {
-  /// Creates an upload exception.
   const MediaUploadException(
     this.message, {
     this.statusCode = 400,
   });
 
-  /// User-facing error message.
   final String message;
-
-  /// HTTP status code.
   final int statusCode;
 
   @override
@@ -22,10 +17,8 @@ class MediaUploadException implements Exception {
 
 /// Handles persistent resumable upload sessions.
 class MediaUploadRepository {
-  /// Creates the repository.
   const MediaUploadRepository();
 
-  /// Creates a new upload session.
   Future<Map<String, dynamic>> createSession({
     required String sessionKey,
     required int userId,
@@ -93,10 +86,6 @@ class MediaUploadRepository {
     return result.first.toColumnMap();
   }
 
-  /// Retrieves an upload session owned by [userId].
-  ///
-  /// Returns null when the session does not exist or belongs to
-  /// another user. This avoids leaking other users' session IDs.
   Future<Map<String, dynamic>?> getOwnedSession({
     required String sessionKey,
     required int userId,
@@ -105,14 +94,18 @@ class MediaUploadRepository {
       Sql.named('''
         SELECT
           session_key,
+          uploaded_by_user_id,
           media_type,
           original_filename,
           declared_mime_type,
           expected_size_bytes,
           received_size_bytes,
           chunk_size_bytes,
+          temporary_storage_key,
+          expected_checksum_sha256,
           status,
           expires_at,
+          completed_media_asset_id,
           created_at,
           updated_at
         FROM public.media_upload_sessions
@@ -131,10 +124,6 @@ class MediaUploadRepository {
     return result.first.toColumnMap();
   }
 
-  /// Appends one chunk while holding a PostgreSQL row lock.
-  ///
-  /// The callback writes the bytes to storage before the database
-  /// advances the committed offset.
   Future<Map<String, dynamic>> appendChunk({
     required String sessionKey,
     required int userId,
@@ -142,15 +131,15 @@ class MediaUploadRepository {
     required int chunkLength,
     required Future<void> Function(int committedOffset) writeChunk,
   }) {
-    return database.runTx((session) async {
-      final result = await session.execute(
-        Sql.named('''
+    return database
+        .runTx((session) async {
+          final result = await session.execute(
+            Sql.named('''
           SELECT
             session_key,
             expected_size_bytes,
             received_size_bytes,
             chunk_size_bytes,
-            temporary_storage_key,
             status,
             expires_at
           FROM public.media_upload_sessions
@@ -158,98 +147,95 @@ class MediaUploadRepository {
             AND uploaded_by_user_id = @userId
           FOR UPDATE
         '''),
-        parameters: {
-          'sessionKey': sessionKey,
-          'userId': userId,
-        },
-      );
+            parameters: {
+              'sessionKey': sessionKey,
+              'userId': userId,
+            },
+          );
 
-      if (result.isEmpty) {
-        throw const MediaUploadException(
-          'نشست آپلود پیدا نشد.',
-          statusCode: 404,
-        );
-      }
+          if (result.isEmpty) {
+            throw const MediaUploadException(
+              'نشست آپلود پیدا نشد.',
+              statusCode: 404,
+            );
+          }
 
-      final row = result.first.toColumnMap();
+          final row = result.first.toColumnMap();
+          final status = row['status'] as String;
 
-      final status = row['status'] as String;
+          if (status != 'created' && status != 'uploading') {
+            throw const MediaUploadException(
+              'این نشست در وضعیت دریافت فایل نیست.',
+              statusCode: 409,
+            );
+          }
 
-      if (status != 'created' && status != 'uploading') {
-        throw const MediaUploadException(
-          'این نشست در وضعیت دریافت فایل نیست.',
-          statusCode: 409,
-        );
-      }
+          final expiresAt = DateTime.parse(
+            row['expires_at'].toString(),
+          ).toUtc();
 
-      final expiresAt = DateTime.parse(
-        row['expires_at'].toString(),
-      ).toUtc();
-
-      if (expiresAt.isBefore(DateTime.now().toUtc())) {
-        await session.execute(
-          Sql.named('''
+          if (expiresAt.isBefore(DateTime.now().toUtc())) {
+            // Return a sentinel so the transaction can commit the
+            // expired state instead of rolling it back.
+            await session.execute(
+              Sql.named('''
             UPDATE public.media_upload_sessions
-            SET
-              status = 'expired',
-              updated_at = CURRENT_TIMESTAMP
+            SET status = 'expired',
+                updated_at = CURRENT_TIMESTAMP
             WHERE session_key = @sessionKey
           '''),
-          parameters: {'sessionKey': sessionKey},
-        );
+              parameters: {'sessionKey': sessionKey},
+            );
 
-        throw const MediaUploadException(
-          'مهلت این نشست آپلود به پایان رسیده است.',
-          statusCode: 410,
-        );
-      }
+            return {'_expired': true};
+          }
 
-      final expectedSize = row['expected_size_bytes'] as int;
-      final committedOffset = row['received_size_bytes'] as int;
-      final chunkSize = row['chunk_size_bytes'] as int;
+          final expectedSize = (row['expected_size_bytes'] as num).toInt();
+          final committedOffset = (row['received_size_bytes'] as num).toInt();
+          final chunkSize = (row['chunk_size_bytes'] as num).toInt();
 
-      if (offset != committedOffset) {
-        throw MediaUploadException(
-          'موقعیت ارسال معتبر نیست. '
-          'موقعیت مورد انتظار: $committedOffset',
-          statusCode: 409,
-        );
-      }
+          if (offset != committedOffset) {
+            throw MediaUploadException(
+              'موقعیت ارسال معتبر نیست. '
+              'موقعیت مورد انتظار: $committedOffset',
+              statusCode: 409,
+            );
+          }
 
-      if (chunkLength <= 0 || chunkLength > chunkSize) {
-        throw const MediaUploadException(
-          'اندازه قطعه ارسالی معتبر نیست.',
-          statusCode: 413,
-        );
-      }
+          if (chunkLength <= 0 || chunkLength > chunkSize) {
+            throw const MediaUploadException(
+              'اندازه قطعه ارسالی معتبر نیست.',
+              statusCode: 413,
+            );
+          }
 
-      final remaining = expectedSize - committedOffset;
+          final remaining = expectedSize - committedOffset;
 
-      if (remaining <= 0) {
-        throw const MediaUploadException(
-          'تمام فایل دریافت شده است.',
-          statusCode: 409,
-        );
-      }
+          if (remaining <= 0) {
+            throw const MediaUploadException(
+              'تمام فایل دریافت شده است.',
+              statusCode: 409,
+            );
+          }
 
-      final requiredChunkLength = remaining < chunkSize
-          ? remaining
-          : chunkSize;
+          final requiredChunkLength = remaining < chunkSize
+              ? remaining
+              : chunkSize;
 
-      if (chunkLength != requiredChunkLength) {
-        throw MediaUploadException(
-          'اندازه قطعه باید دقیقاً '
-          '$requiredChunkLength بایت باشد.',
-          statusCode: 400,
-        );
-      }
+          if (chunkLength != requiredChunkLength) {
+            throw MediaUploadException(
+              'اندازه قطعه باید دقیقاً '
+              '$requiredChunkLength بایت باشد.',
+              statusCode: 400,
+            );
+          }
 
-      await writeChunk(committedOffset);
+          await writeChunk(committedOffset);
 
-      final newOffset = committedOffset + chunkLength;
+          final newOffset = committedOffset + chunkLength;
 
-      final updateResult = await session.execute(
-        Sql.named('''
+          final updateResult = await session.execute(
+            Sql.named('''
           UPDATE public.media_upload_sessions
           SET
             received_size_bytes = @received,
@@ -268,13 +254,248 @@ class MediaUploadRepository {
             status,
             expires_at
         '''),
-        parameters: {
-          'received': newOffset,
-          'sessionKey': sessionKey,
-        },
-      );
+            parameters: {
+              'received': newOffset,
+              'sessionKey': sessionKey,
+            },
+          );
 
-      return updateResult.first.toColumnMap();
-    });
+          return updateResult.first.toColumnMap();
+        })
+        .then((result) {
+          if (result['_expired'] == true) {
+            throw const MediaUploadException(
+              'مهلت این نشست آپلود به پایان رسیده است.',
+              statusCode: 410,
+            );
+          }
+          return result;
+        });
+  }
+
+  /// Creates the media asset and processing job.
+  ///
+  /// The storage promotion runs while the session row is locked.
+  /// A repeated request returns the already-created asset.
+  Future<Map<String, dynamic>> finalizeSession({
+    required String sessionKey,
+    required int userId,
+    required String permanentStorageKey,
+    required String checksum,
+    required Future<void> Function(String temporaryKey) promoteObject,
+  }) {
+    return database
+        .runTx((session) async {
+          final selected = await session.execute(
+            Sql.named('''
+          SELECT
+            session_key,
+            media_type,
+            declared_mime_type,
+            expected_size_bytes,
+            received_size_bytes,
+            temporary_storage_key,
+            expected_checksum_sha256,
+            status,
+            expires_at,
+            completed_media_asset_id
+          FROM public.media_upload_sessions
+          WHERE session_key = @sessionKey
+            AND uploaded_by_user_id = @userId
+          FOR UPDATE
+        '''),
+            parameters: {
+              'sessionKey': sessionKey,
+              'userId': userId,
+            },
+          );
+
+          if (selected.isEmpty) {
+            throw const MediaUploadException(
+              'نشست آپلود پیدا نشد.',
+              statusCode: 404,
+            );
+          }
+
+          final upload = selected.first.toColumnMap();
+          final status = upload['status'] as String;
+
+          // Idempotency: return the existing asset.
+          if (status == 'completed') {
+            final assetId = (upload['completed_media_asset_id'] as num).toInt();
+
+            final existing = await session.execute(
+              Sql.named('''
+            SELECT
+              id,
+              media_type,
+              mime_type,
+              size_bytes,
+              processing_status,
+              storage_key,
+              created_at
+            FROM public.media_assets
+            WHERE id = @assetId
+              AND uploaded_by_user_id = @userId
+              AND deleted_at IS NULL
+            LIMIT 1
+          '''),
+              parameters: {
+                'assetId': assetId,
+                'userId': userId,
+              },
+            );
+
+            if (existing.isEmpty) {
+              throw StateError(
+                'Completed upload has no corresponding media asset.',
+              );
+            }
+
+            return {
+              ...existing.first.toColumnMap(),
+              'already_completed': true,
+            };
+          }
+
+          final expiresAt = DateTime.parse(
+            upload['expires_at'].toString(),
+          ).toUtc();
+
+          if (expiresAt.isBefore(DateTime.now().toUtc())) {
+            await session.execute(
+              Sql.named('''
+            UPDATE public.media_upload_sessions
+            SET status = 'expired',
+                updated_at = CURRENT_TIMESTAMP
+            WHERE session_key = @sessionKey
+          '''),
+              parameters: {'sessionKey': sessionKey},
+            );
+
+            return {'_expired': true};
+          }
+
+          if (status != 'uploaded') {
+            throw const MediaUploadException(
+              'فایل هنوز به‌طور کامل دریافت نشده است.',
+              statusCode: 409,
+            );
+          }
+
+          final expectedSize = (upload['expected_size_bytes'] as num).toInt();
+          final receivedSize = (upload['received_size_bytes'] as num).toInt();
+
+          if (expectedSize != receivedSize) {
+            throw const MediaUploadException(
+              'اندازه فایل دریافت‌شده معتبر نیست.',
+              statusCode: 409,
+            );
+          }
+
+          final expectedChecksum =
+              upload['expected_checksum_sha256'] as String?;
+
+          if (expectedChecksum != null &&
+              expectedChecksum.toLowerCase() != checksum.toLowerCase()) {
+            throw const MediaUploadException(
+              'Checksum فایل با مقدار اعلام‌شده مطابقت ندارد.',
+              statusCode: 422,
+            );
+          }
+
+          final temporaryKey = upload['temporary_storage_key'] as String;
+
+          await promoteObject(temporaryKey);
+
+          final insertedAsset = await session.execute(
+            Sql.named('''
+          INSERT INTO public.media_assets (
+            uploaded_by_user_id,
+            media_type,
+            processing_status,
+            storage_key,
+            mime_type,
+            size_bytes,
+            checksum_sha256,
+            storage_provider,
+            original_size_bytes,
+            original_checksum_sha256,
+            visibility
+          )
+          VALUES (
+            @userId,
+            @mediaType,
+            'pending',
+            @storageKey,
+            @mimeType,
+            @sizeBytes,
+            @checksum,
+            'local',
+            @sizeBytes,
+            @checksum,
+            'private'
+          )
+          RETURNING
+            id,
+            media_type,
+            mime_type,
+            size_bytes,
+            processing_status,
+            storage_key,
+            created_at
+        '''),
+            parameters: {
+              'userId': userId,
+              'mediaType': upload['media_type'],
+              'storageKey': permanentStorageKey,
+              'mimeType': upload['declared_mime_type'],
+              'sizeBytes': expectedSize,
+              'checksum': checksum,
+            },
+          );
+
+          final asset = insertedAsset.first.toColumnMap();
+          final assetId = (asset['id'] as num).toInt();
+
+          await session.execute(
+            Sql.named('''
+          INSERT INTO public.media_processing_jobs (
+            media_asset_id
+          )
+          VALUES (@assetId)
+        '''),
+            parameters: {'assetId': assetId},
+          );
+
+          await session.execute(
+            Sql.named('''
+          UPDATE public.media_upload_sessions
+          SET
+            status = 'completed',
+            completed_media_asset_id = @assetId,
+            updated_at = CURRENT_TIMESTAMP
+          WHERE session_key = @sessionKey
+        '''),
+            parameters: {
+              'assetId': assetId,
+              'sessionKey': sessionKey,
+            },
+          );
+
+          return {
+            ...asset,
+            'already_completed': false,
+          };
+        })
+        .then((result) {
+          if (result['_expired'] == true) {
+            throw const MediaUploadException(
+              'مهلت این نشست آپلود به پایان رسیده است.',
+              statusCode: 410,
+            );
+          }
+          return result;
+        });
   }
 }

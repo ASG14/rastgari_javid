@@ -1,7 +1,6 @@
-
- // File-level exception:
- // Asynchronous filesystem operations are intentional.
- // ignore_for_file: avoid_slow_async_io
+// File-level exception:
+// Asynchronous filesystem operations are intentional.
+// ignore_for_file: avoid_slow_async_io
 
 import 'dart:io';
 import 'dart:typed_data';
@@ -44,13 +43,15 @@ class LocalMediaStorage implements MediaStorage {
     if (key.isEmpty ||
         key.startsWith('/') ||
         key.contains(separator) ||
-        key.split('/').any(
-          (segment) =>
-              segment.isEmpty ||
-              segment == '.' ||
-              segment == '..' ||
-              !RegExp(r'^[A-Za-z0-9._-]+$').hasMatch(segment),
-        )) {
+        key
+            .split('/')
+            .any(
+              (segment) =>
+                  segment.isEmpty ||
+                  segment == '.' ||
+                  segment == '..' ||
+                  !RegExp(r'^[A-Za-z0-9._-]+$').hasMatch(segment),
+            )) {
       throw ArgumentError.value(
         key,
         'key',
@@ -180,8 +181,7 @@ class LocalMediaStorage implements MediaStorage {
 
     final fileLength = await file.length();
 
-    if (start > fileLength ||
-        (end != null && end > fileLength)) {
+    if (start > fileLength || (end != null && end > fileLength)) {
       throw RangeError(
         'Requested media byte range is outside the object.',
       );
@@ -232,4 +232,3 @@ class LocalMediaStorage implements MediaStorage {
     return _fileFor(key).exists();
   }
 }
-

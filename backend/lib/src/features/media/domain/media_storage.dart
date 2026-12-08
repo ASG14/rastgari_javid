@@ -1,4 +1,3 @@
-
 import 'dart:typed_data';
 
 /// Provider-independent contract for storing media objects.
