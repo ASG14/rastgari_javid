@@ -1,9 +1,14 @@
+
 import 'package:backend/src/features/auth/application/auth_service.dart';
 import 'package:backend/src/features/auth/data/auth_repository.dart';
 import 'package:backend/src/features/comments/application/comment_service.dart';
 import 'package:backend/src/features/comments/data/comment_repository.dart';
 import 'package:backend/src/features/memorial_profiles/application/memorial_profile_service.dart';
 import 'package:backend/src/features/memorial_profiles/data/memorial_profile_repository.dart';
+import 'package:backend/src/features/media/application/media_upload_service.dart';
+import 'package:backend/src/features/media/data/media_upload_repository.dart';
+import 'package:backend/src/features/media/domain/media_storage.dart';
+import 'package:backend/src/features/media/infrastructure/local_media_storage.dart';
 import 'package:backend/src/features/notifications/application/notification_service.dart';
 import 'package:backend/src/features/notifications/data/notification_repository.dart';
 import 'package:backend/src/features/posts/application/post_service.dart';
@@ -23,12 +28,9 @@ import 'package:backend/src/features/users/data/user_public_profile_repository.d
 import 'package:backend/src/features/users/data/user_relationship_repository.dart';
 import 'package:backend/src/features/users/data/user_repository.dart';
 
-/// نقطه‌ی ترکیب سرویس‌ها (Composition Root).
-///
-/// هر سرویس و ریپازیتوری فقط یک بار ساخته می‌شود و در همه‌ی مسیرها مشترک است.
-/// برای تست، هر سرویس را می‌توان از طریق سازنده با نسخه‌ی جعلی جایگزین کرد.
+/// Application dependency composition root.
 class AppServices {
-  /// سازنده؛ هر سرویس را می‌توان با نسخه‌ی جعلی جایگزین کرد.
+  /// Creates the application service container.
   AppServices({
     AuthService? authService,
     PostService? postService,
@@ -42,6 +44,8 @@ class AppServices {
     UserBlockQueryService? userBlockQueryService,
     UserConnectionQueryService? userConnectionQueryService,
     FollowRequestQueryService? followRequestQueryService,
+    MediaUploadService? mediaUploadService,
+    MediaStorage? mediaStorage,
   }) : _authService = authService,
        _postService = postService,
        _commentService = commentService,
@@ -53,88 +57,96 @@ class AppServices {
        _userBlockService = userBlockService,
        _userBlockQueryService = userBlockQueryService,
        _userConnectionQueryService = userConnectionQueryService,
-       _followRequestQueryService = followRequestQueryService;
+       _followRequestQueryService = followRequestQueryService,
+       _mediaUploadService = mediaUploadService,
+       _mediaStorage = mediaStorage;
 
   AuthService? _authService;
-
-  /// سرویس «authService» که در اولین استفاده ساخته می‌شود.
-  AuthService get authService => _authService ??= AuthService(AuthRepository());
-
   PostService? _postService;
-
-  /// سرویس «postService» که در اولین استفاده ساخته می‌شود.
-  PostService get postService => _postService ??= PostService(PostRepository());
-
   CommentService? _commentService;
+  NotificationService? _notificationService;
+  MemorialProfileService? _memorialProfileService;
+  UserService? _userService;
+  UserPublicProfileService? _userPublicProfileService;
+  UserRelationshipService? _userRelationshipService;
+  UserBlockService? _userBlockService;
+  UserBlockQueryService? _userBlockQueryService;
+  UserConnectionQueryService? _userConnectionQueryService;
+  FollowRequestQueryService? _followRequestQueryService;
+  MediaUploadService? _mediaUploadService;
+  MediaStorage? _mediaStorage;
 
-  /// سرویس «commentService» که در اولین استفاده ساخته می‌شود.
+  /// Authentication service.
+  AuthService get authService =>
+      _authService ??= AuthService(AuthRepository());
+
+  /// Post application service.
+  PostService get postService =>
+      _postService ??= PostService(PostRepository());
+
+  /// Comment application service.
   CommentService get commentService =>
       _commentService ??= CommentService(CommentRepository());
 
-  NotificationService? _notificationService;
-
-  /// سرویس «notificationService» که در اولین استفاده ساخته می‌شود.
+  /// Notification application service.
   NotificationService get notificationService =>
       _notificationService ??= NotificationService(NotificationRepository());
 
-  MemorialProfileService? _memorialProfileService;
-
-  /// سرویس «memorialProfileService» که در اولین استفاده ساخته می‌شود.
+  /// Memorial profile application service.
   MemorialProfileService get memorialProfileService =>
       _memorialProfileService ??= MemorialProfileService(
         MemorialProfileRepository(),
       );
 
-  UserService? _userService;
+  /// User application service.
+  UserService get userService =>
+      _userService ??= UserService(UserRepository());
 
-  /// سرویس «userService» که در اولین استفاده ساخته می‌شود.
-  UserService get userService => _userService ??= UserService(UserRepository());
-
-  UserPublicProfileService? _userPublicProfileService;
-
-  /// سرویس «userPublicProfileService» که در اولین استفاده ساخته می‌شود.
+  /// Public profile application service.
   UserPublicProfileService get userPublicProfileService =>
       _userPublicProfileService ??= UserPublicProfileService(
         UserPublicProfileRepository(),
       );
 
-  UserRelationshipService? _userRelationshipService;
-
-  /// سرویس «userRelationshipService» که در اولین استفاده ساخته می‌شود.
+  /// User relationship application service.
   UserRelationshipService get userRelationshipService =>
       _userRelationshipService ??= UserRelationshipService(
         UserRelationshipRepository(),
       );
 
-  UserBlockService? _userBlockService;
-
-  /// سرویس «userBlockService» که در اولین استفاده ساخته می‌شود.
+  /// User block application service.
   UserBlockService get userBlockService =>
       _userBlockService ??= UserBlockService(UserBlockRepository());
 
-  UserBlockQueryService? _userBlockQueryService;
+  /// User block query service.
+  UserBlockQueryService get userBlockQueryService =>
+      _userBlockQueryService ??= UserBlockQueryService(
+        UserBlockQueryRepository(),
+      );
 
-  /// سرویس «userBlockQueryService» که در اولین استفاده ساخته می‌شود.
-  UserBlockQueryService get userBlockQueryService => _userBlockQueryService ??=
-      UserBlockQueryService(UserBlockQueryRepository());
-
-  UserConnectionQueryService? _userConnectionQueryService;
-
-  /// سرویس «userConnectionQueryService» که در اولین استفاده ساخته می‌شود.
+  /// User connection query service.
   UserConnectionQueryService get userConnectionQueryService =>
       _userConnectionQueryService ??= UserConnectionQueryService(
         UserConnectionQueryRepository(),
       );
 
-  FollowRequestQueryService? _followRequestQueryService;
-
-  /// سرویس «followRequestQueryService» که در اولین استفاده ساخته می‌شود.
+  /// Follow request query service.
   FollowRequestQueryService get followRequestQueryService =>
       _followRequestQueryService ??= FollowRequestQueryService(
         FollowRequestQueryRepository(),
       );
+
+  /// Shared media storage provider.
+  MediaStorage get mediaStorage =>
+      _mediaStorage ??= LocalMediaStorage();
+
+  /// Resumable media upload service.
+  MediaUploadService get mediaUploadService =>
+      _mediaUploadService ??= MediaUploadService(
+        repository: const MediaUploadRepository(),
+        storage: mediaStorage,
+      );
 }
 
-/// نمونه‌ی مشترک برای همه‌ی مسیرهای Backend.
-/// نمونه‌ی مشترک برای همه‌ی مسیرهای Backend.
+/// Shared service container for all backend routes.
 final appServices = AppServices();

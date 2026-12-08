@@ -1,0 +1,281 @@
+
+import 'package:backend/src/core/database/database_pool.dart';
+import 'package:postgres/postgres.dart';
+
+/// Handles the database queue used by asynchronous media processors.
+class MediaProcessingJobRepository {
+  /// Claims the next available media job for the specified worker.
+  ///
+  /// Jobs with expired leases can be reclaimed by another worker.
+  /// Returns null when no eligible job is available.
+  Future<Map<String, dynamic>?> claimNextJob({
+    required String workerId,
+    Duration leaseDuration = const Duration(minutes: 2),
+  }) async {
+    final normalizedWorkerId = workerId.trim();
+
+    if (normalizedWorkerId.isEmpty || normalizedWorkerId.length > 120) {
+      throw ArgumentError.value(
+        workerId,
+        'workerId',
+        'Worker ID must contain between 1 and 120 characters.',
+      );
+    }
+
+    if (leaseDuration.inSeconds < 1) {
+      throw ArgumentError.value(
+        leaseDuration,
+        'leaseDuration',
+        'Lease duration must be at least one second.',
+      );
+    }
+
+    return database.runTx((session) async {
+      // Permanently fail jobs whose lease expired after their final attempt.
+      await session.execute(
+        Sql.named('''
+          WITH exhausted_jobs AS (
+            UPDATE public.media_processing_jobs
+            SET
+              status = 'failed',
+              locked_by = NULL,
+              locked_until = NULL,
+              last_error = COALESCE(
+                last_error,
+                'Processing lease expired after maximum attempts.'
+              ),
+              updated_at = CURRENT_TIMESTAMP
+            WHERE status = 'processing'
+              AND locked_until <= CURRENT_TIMESTAMP
+              AND attempts >= max_attempts
+            RETURNING media_asset_id
+          )
+          UPDATE public.media_assets AS assets
+          SET
+            processing_status = 'failed',
+            updated_at = CURRENT_TIMESTAMP
+          FROM exhausted_jobs
+          WHERE assets.id = exhausted_jobs.media_asset_id
+        '''),
+      );
+
+      final result = await session.execute(
+        Sql.named('''
+          WITH candidate AS (
+            SELECT id
+            FROM public.media_processing_jobs
+            WHERE
+              (
+                status = 'pending'
+                AND available_at <= CURRENT_TIMESTAMP
+              )
+              OR
+              (
+                status = 'processing'
+                AND locked_until <= CURRENT_TIMESTAMP
+                AND attempts < max_attempts
+              )
+            ORDER BY available_at ASC, created_at ASC, id ASC
+            LIMIT 1
+            FOR UPDATE SKIP LOCKED
+          ),
+          claimed AS (
+            UPDATE public.media_processing_jobs AS jobs
+            SET
+              status = 'processing',
+              attempts = jobs.attempts + 1,
+              locked_by = @workerId,
+              locked_until = CURRENT_TIMESTAMP
+                + (@leaseSeconds * INTERVAL '1 second'),
+              updated_at = CURRENT_TIMESTAMP
+            FROM candidate
+            WHERE jobs.id = candidate.id
+            RETURNING
+              jobs.id,
+              jobs.media_asset_id,
+              jobs.attempts,
+              jobs.max_attempts,
+              jobs.locked_until
+          ),
+          updated_asset AS (
+            UPDATE public.media_assets AS assets
+            SET
+              processing_status = 'processing',
+              updated_at = CURRENT_TIMESTAMP
+            FROM claimed
+            WHERE assets.id = claimed.media_asset_id
+            RETURNING assets.id
+          )
+          SELECT
+            claimed.id AS job_id,
+            claimed.media_asset_id,
+            claimed.attempts,
+            claimed.max_attempts,
+            claimed.locked_until,
+            assets.uploaded_by_user_id,
+            assets.media_type,
+            assets.storage_key,
+            assets.mime_type,
+            assets.size_bytes,
+            assets.checksum_sha256,
+            assets.width,
+            assets.height,
+            assets.duration_ms
+          FROM claimed
+          JOIN public.media_assets AS assets
+            ON assets.id = claimed.media_asset_id
+          JOIN updated_asset
+            ON updated_asset.id = assets.id
+          LIMIT 1
+        '''),
+        parameters: {
+          'workerId': normalizedWorkerId,
+          'leaseSeconds': leaseDuration.inSeconds,
+        },
+      );
+
+      if (result.isEmpty) return null;
+
+      return result.first.toColumnMap();
+    });
+  }
+
+  /// Marks a job as completed and its media asset as ready.
+  ///
+  /// Returns false if the job is no longer owned by this worker.
+  Future<bool> completeJob({
+    required int jobId,
+    required String workerId,
+  }) {
+    return database.runTx((session) async {
+      final result = await session.execute(
+        Sql.named('''
+          UPDATE public.media_processing_jobs
+          SET
+            status = 'completed',
+            completed_at = CURRENT_TIMESTAMP,
+            locked_by = NULL,
+            locked_until = NULL,
+            last_error = NULL,
+            updated_at = CURRENT_TIMESTAMP
+          WHERE id = @jobId
+            AND status = 'processing'
+            AND locked_by = @workerId
+          RETURNING media_asset_id
+        '''),
+        parameters: {
+          'jobId': jobId,
+          'workerId': workerId,
+        },
+      );
+
+      if (result.isEmpty) return false;
+
+      final mediaAssetId =
+          result.first.toColumnMap()['media_asset_id'] as int;
+
+      await session.execute(
+        Sql.named('''
+          UPDATE public.media_assets
+          SET
+            processing_status = 'ready',
+            updated_at = CURRENT_TIMESTAMP
+          WHERE id = @mediaAssetId
+        '''),
+        parameters: {'mediaAssetId': mediaAssetId},
+      );
+
+      return true;
+    });
+  }
+
+  /// Records a processing failure and schedules a retry when possible.
+  ///
+  /// Once the maximum number of attempts is reached, the job and its
+  /// media asset are marked as failed.
+  ///
+  /// Returns false if the job is no longer owned by this worker.
+  Future<bool> failJob({
+    required int jobId,
+    required String workerId,
+    required String error,
+    Duration retryDelay = const Duration(minutes: 2),
+  }) {
+    if (retryDelay.isNegative) {
+      throw ArgumentError.value(
+        retryDelay,
+        'retryDelay',
+        'Retry delay cannot be negative.',
+      );
+    }
+
+    final normalizedError = error.length <= 4000
+        ? error
+        : error.substring(0, 4000);
+
+    return database.runTx((session) async {
+      final lockedResult = await session.execute(
+        Sql.named('''
+          SELECT
+            id,
+            media_asset_id,
+            attempts,
+            max_attempts
+          FROM public.media_processing_jobs
+          WHERE id = @jobId
+            AND status = 'processing'
+            AND locked_by = @workerId
+          FOR UPDATE
+        '''),
+        parameters: {
+          'jobId': jobId,
+          'workerId': workerId,
+        },
+      );
+
+      if (lockedResult.isEmpty) return false;
+
+      final job = lockedResult.first.toColumnMap();
+      final attempts = (job['attempts'] as num).toInt();
+      final maxAttempts = (job['max_attempts'] as num).toInt();
+      final mediaAssetId = (job['media_asset_id'] as num).toInt();
+      final isTerminalFailure = attempts >= maxAttempts;
+
+      await session.execute(
+        Sql.named('''
+          UPDATE public.media_processing_jobs
+          SET
+            status = @status,
+            available_at = CURRENT_TIMESTAMP
+              + (@retryDelaySeconds * INTERVAL '1 second'),
+            locked_by = NULL,
+            locked_until = NULL,
+            last_error = @lastError,
+            updated_at = CURRENT_TIMESTAMP
+          WHERE id = @jobId
+        '''),
+        parameters: {
+          'jobId': jobId,
+          'status': isTerminalFailure ? 'failed' : 'pending',
+          'retryDelaySeconds': retryDelay.inSeconds,
+          'lastError': normalizedError,
+        },
+      );
+
+      if (isTerminalFailure) {
+        await session.execute(
+          Sql.named('''
+            UPDATE public.media_assets
+            SET
+              processing_status = 'failed',
+              updated_at = CURRENT_TIMESTAMP
+            WHERE id = @mediaAssetId
+          '''),
+          parameters: {'mediaAssetId': mediaAssetId},
+        );
+      }
+
+      return true;
+    });
+  }
+}
