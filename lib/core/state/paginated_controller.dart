@@ -31,10 +31,7 @@ typedef PageFetcher<T> = Future<PageResult<T>> Function(String? cursor);
 ///
 /// نمونه‌ی آن را داخل State نگه دارید و با ListenableBuilder به آن گوش دهید.
 class PaginatedController<T> extends ChangeNotifier {
-  PaginatedController({
-    required this.fetchPage,
-    required this.idOf,
-  });
+  PaginatedController({required this.fetchPage, required this.idOf});
 
   /// تابع دریافت یک صفحه از سرور.
   final PageFetcher<T> fetchPage;

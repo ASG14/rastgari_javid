@@ -1,5 +1,6 @@
 import 'package:backend/src/core/database/database_pool.dart';
 import 'package:backend/src/core/database/post_visibility_sql.dart';
+import 'package:backend/src/core/database/sql_rules.dart';
 import 'package:postgres/postgres.dart';
 
 /// Provides database operations for posts and post interactions.
@@ -116,8 +117,8 @@ class PostRepository {
         LEFT JOIN public.post_stats AS s ON s.post_id = p.id
         WHERE
           p.status = 'published'
-          AND p.deleted_at IS NULL
-          AND u.deleted_at IS NULL
+          AND ${SqlRules.notDeleted('p')}
+          AND ${SqlRules.notDeleted('u')}
           AND u.status = 'active'
 
           AND ${PostVisibilitySql.visibleToViewer(post: 'p', author: 'u', viewer: '@currentUserId')}

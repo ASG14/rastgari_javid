@@ -56,24 +56,29 @@ class AppServices {
        _followRequestQueryService = followRequestQueryService;
 
   AuthService? _authService;
+
   /// سرویس «authService» که در اولین استفاده ساخته می‌شود.
   AuthService get authService => _authService ??= AuthService(AuthRepository());
 
   PostService? _postService;
+
   /// سرویس «postService» که در اولین استفاده ساخته می‌شود.
   PostService get postService => _postService ??= PostService(PostRepository());
 
   CommentService? _commentService;
+
   /// سرویس «commentService» که در اولین استفاده ساخته می‌شود.
   CommentService get commentService =>
       _commentService ??= CommentService(CommentRepository());
 
   NotificationService? _notificationService;
+
   /// سرویس «notificationService» که در اولین استفاده ساخته می‌شود.
   NotificationService get notificationService =>
       _notificationService ??= NotificationService(NotificationRepository());
 
   MemorialProfileService? _memorialProfileService;
+
   /// سرویس «memorialProfileService» که در اولین استفاده ساخته می‌شود.
   MemorialProfileService get memorialProfileService =>
       _memorialProfileService ??= MemorialProfileService(
@@ -81,10 +86,12 @@ class AppServices {
       );
 
   UserService? _userService;
+
   /// سرویس «userService» که در اولین استفاده ساخته می‌شود.
   UserService get userService => _userService ??= UserService(UserRepository());
 
   UserPublicProfileService? _userPublicProfileService;
+
   /// سرویس «userPublicProfileService» که در اولین استفاده ساخته می‌شود.
   UserPublicProfileService get userPublicProfileService =>
       _userPublicProfileService ??= UserPublicProfileService(
@@ -92,6 +99,7 @@ class AppServices {
       );
 
   UserRelationshipService? _userRelationshipService;
+
   /// سرویس «userRelationshipService» که در اولین استفاده ساخته می‌شود.
   UserRelationshipService get userRelationshipService =>
       _userRelationshipService ??= UserRelationshipService(
@@ -99,16 +107,19 @@ class AppServices {
       );
 
   UserBlockService? _userBlockService;
+
   /// سرویس «userBlockService» که در اولین استفاده ساخته می‌شود.
   UserBlockService get userBlockService =>
       _userBlockService ??= UserBlockService(UserBlockRepository());
 
   UserBlockQueryService? _userBlockQueryService;
+
   /// سرویس «userBlockQueryService» که در اولین استفاده ساخته می‌شود.
   UserBlockQueryService get userBlockQueryService => _userBlockQueryService ??=
       UserBlockQueryService(UserBlockQueryRepository());
 
   UserConnectionQueryService? _userConnectionQueryService;
+
   /// سرویس «userConnectionQueryService» که در اولین استفاده ساخته می‌شود.
   UserConnectionQueryService get userConnectionQueryService =>
       _userConnectionQueryService ??= UserConnectionQueryService(
@@ -116,6 +127,7 @@ class AppServices {
       );
 
   FollowRequestQueryService? _followRequestQueryService;
+
   /// سرویس «followRequestQueryService» که در اولین استفاده ساخته می‌شود.
   FollowRequestQueryService get followRequestQueryService =>
       _followRequestQueryService ??= FollowRequestQueryService(

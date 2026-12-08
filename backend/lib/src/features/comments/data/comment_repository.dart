@@ -1,4 +1,5 @@
 import 'package:backend/src/core/database/database_pool.dart';
+import 'package:backend/src/core/database/sql_rules.dart';
 import 'package:postgres/postgres.dart';
 
 /// Handles database operations for post comments and replies.
@@ -15,9 +16,9 @@ class CommentRepository {
         JOIN public.users AS u ON u.id = p.user_id
         WHERE p.id = @postId
           AND p.status = 'published'
-          AND p.deleted_at IS NULL
+          AND ${SqlRules.notDeleted('p')}
           AND u.status = 'active'
-          AND u.deleted_at IS NULL
+          AND ${SqlRules.notDeleted('u')}
           AND (
             p.user_id = CAST(@viewerUserId AS BIGINT)
             OR (
@@ -80,20 +81,20 @@ class CommentRepository {
           WHERE c.post_id = @postId
             AND c.parent_comment_id IS NULL
             AND (
-              c.deleted_at IS NULL
+              ${SqlRules.notDeleted('c')}
               OR EXISTS (
                 SELECT 1
                 FROM public.comments AS reply
                 JOIN public.users AS reply_user
                   ON reply_user.id = reply.user_id
                 WHERE reply.parent_comment_id = c.id
-                  AND reply.deleted_at IS NULL
+                  AND ${SqlRules.notDeleted('reply')}
                   AND reply_user.status = 'active'
-                  AND reply_user.deleted_at IS NULL
+                  AND ${SqlRules.notDeleted('reply_user')}
               )
             )
             AND u.status = 'active'
-            AND u.deleted_at IS NULL
+            AND ${SqlRules.notDeleted('u')}
             AND (
               CAST(@viewerUserId AS BIGINT) IS NULL
               OR NOT EXISTS (
@@ -130,19 +131,19 @@ class CommentRepository {
         JOIN public.users AS u ON u.id = c.user_id
         WHERE c.post_id = @postId
           AND (
-            c.deleted_at IS NULL
+            ${SqlRules.notDeleted('c')}
             OR (
               c.parent_comment_id IS NULL
               AND EXISTS (
                 SELECT 1
                 FROM public.comments AS reply
                 WHERE reply.parent_comment_id = c.id
-                  AND reply.deleted_at IS NULL
+                  AND ${SqlRules.notDeleted('reply')}
               )
             )
           )
           AND u.status = 'active'
-          AND u.deleted_at IS NULL
+          AND ${SqlRules.notDeleted('u')}
           AND (
             c.id IN (SELECT id FROM visible_top_level)
             OR c.parent_comment_id IN (
@@ -230,10 +231,10 @@ class CommentRepository {
           JOIN public.users AS u ON u.id = p.user_id
           WHERE p.id = @postId
             AND p.status = 'published'
-            AND p.deleted_at IS NULL
+            AND ${SqlRules.notDeleted('p')}
             AND p.comments_enabled = TRUE
             AND u.status = 'active'
-            AND u.deleted_at IS NULL
+            AND ${SqlRules.notDeleted('u')}
             AND (
               p.user_id = @userId
               OR (
@@ -308,9 +309,9 @@ class CommentRepository {
             WHERE c.id = @parentCommentId
               AND c.post_id = @postId
               AND c.parent_comment_id IS NULL
-              AND c.deleted_at IS NULL
+              AND ${SqlRules.notDeleted('c')}
               AND u.status = 'active'
-              AND u.deleted_at IS NULL
+              AND ${SqlRules.notDeleted('u')}
               AND NOT EXISTS (
                 SELECT 1
                 FROM public.user_blocks AS ub
@@ -461,12 +462,12 @@ class CommentRepository {
           WHERE c.id = @commentId
             AND c.post_id = @postId
             AND c.user_id = @userId
-            AND c.deleted_at IS NULL
+            AND ${SqlRules.notDeleted('c')}
             AND EXISTS (
               SELECT 1
               FROM public.posts AS p
               WHERE p.id = c.post_id
-                AND p.deleted_at IS NULL
+                AND ${SqlRules.notDeleted('p')}
             )
           RETURNING
             c.id,
@@ -491,7 +492,7 @@ class CommentRepository {
         FROM updated_comment AS c
         JOIN public.users AS u ON u.id = c.user_id
         WHERE u.status = 'active'
-          AND u.deleted_at IS NULL
+          AND ${SqlRules.notDeleted('u')}
         LIMIT 1
       '''),
       parameters: {
@@ -542,12 +543,12 @@ class CommentRepository {
           WHERE c.id = @commentId
             AND c.post_id = @postId
             AND c.user_id = @userId
-            AND c.deleted_at IS NULL
+            AND ${SqlRules.notDeleted('c')}
             AND EXISTS (
               SELECT 1
               FROM public.posts AS p
               WHERE p.id = c.post_id
-                AND p.deleted_at IS NULL
+                AND ${SqlRules.notDeleted('p')}
             )
           RETURNING c.id, c.post_id
         '''),

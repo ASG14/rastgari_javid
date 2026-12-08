@@ -1,4 +1,5 @@
 import 'package:backend/src/core/database/database_pool.dart';
+import 'package:backend/src/core/database/sql_rules.dart';
 import 'package:postgres/postgres.dart';
 
 /// Handles read operations for blocked users.
@@ -16,7 +17,7 @@ class UserBlockQueryRepository {
         INNER JOIN public.users u
           ON u.id = ub.blocked_user_id
         WHERE ub.blocker_user_id = @userId
-          AND u.deleted_at IS NULL
+          AND ${SqlRules.notDeleted('u')}
           AND u.status = 'active'
       '''),
       parameters: {'userId': userId},
@@ -37,7 +38,7 @@ class UserBlockQueryRepository {
         INNER JOIN public.users u
           ON u.id = ub.blocked_user_id
         WHERE ub.blocker_user_id = @userId
-          AND u.deleted_at IS NULL
+          AND ${SqlRules.notDeleted('u')}
           AND u.status = 'active'
         ORDER BY ub.created_at DESC, u.id DESC
         LIMIT @limit

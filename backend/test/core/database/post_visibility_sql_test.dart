@@ -59,7 +59,10 @@ void main() {
         viewer: '@currentUserId',
       );
 
-      expect(sql, contains('b.blocker_user_id = CAST(@currentUserId AS BIGINT)'));
+      expect(
+        sql,
+        contains('b.blocker_user_id = CAST(@currentUserId AS BIGINT)'),
+      );
       expect(sql, contains('b.blocked_user_id = u.id'));
       expect(sql, contains('b.blocker_user_id = u.id'));
       expect(sql, isNot(contains('IS NULL')));

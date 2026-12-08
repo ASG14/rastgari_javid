@@ -1,4 +1,5 @@
 import 'package:backend/src/core/database/database_pool.dart';
+import 'package:backend/src/core/database/sql_rules.dart';
 import 'package:postgres/postgres.dart';
 
 /// Handles paginated queries for incoming and outgoing follow requests.
@@ -18,10 +19,11 @@ class FollowRequestQueryRepository {
     final ownerColumn = incoming ? 'target_user_id' : 'requester_user_id';
     final memberColumn = incoming ? 'requester_user_id' : 'target_user_id';
 
-    const filters = '''
+    final filters =
+        '''
       r.status = 'pending'
       AND u.status = 'active'
-      AND u.deleted_at IS NULL
+      AND ${SqlRules.notDeleted('u')}
       AND NOT EXISTS (
         SELECT 1
         FROM public.user_blocks AS b

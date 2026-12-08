@@ -201,9 +201,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return _notifications;
 
       case _NotificationFilter.empathy:
-        return _notifications
-            .whereType<PostLikeNotification>()
-            .toList();
+        return _notifications.whereType<PostLikeNotification>().toList();
 
       case _NotificationFilter.conversations:
         return _notifications

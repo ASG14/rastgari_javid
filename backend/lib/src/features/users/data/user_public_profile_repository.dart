@@ -1,4 +1,5 @@
 import 'package:backend/src/core/database/database_pool.dart';
+import 'package:backend/src/core/database/sql_rules.dart';
 import 'package:postgres/postgres.dart';
 
 /// Handles database queries for public user profiles.
@@ -28,7 +29,7 @@ class UserPublicProfileRepository {
               ON follower.id = f.follower_user_id
             WHERE f.following_user_id = u.id
               AND follower.status = 'active'
-              AND follower.deleted_at IS NULL
+              AND ${SqlRules.notDeleted('follower')}
           ) AS followers_count,
 
           (
@@ -38,7 +39,7 @@ class UserPublicProfileRepository {
               ON following.id = f.following_user_id
             WHERE f.follower_user_id = u.id
               AND following.status = 'active'
-              AND following.deleted_at IS NULL
+              AND ${SqlRules.notDeleted('following')}
           ) AS following_count,
 
           (
@@ -46,7 +47,7 @@ class UserPublicProfileRepository {
             FROM public.posts AS p
             WHERE p.user_id = u.id
               AND p.status = 'published'
-              AND p.deleted_at IS NULL
+              AND ${SqlRules.notDeleted('p')}
           ) AS posts_count,
 
           (
@@ -55,7 +56,7 @@ class UserPublicProfileRepository {
             LEFT JOIN public.memorial_members AS mm
               ON mm.memorial_profile_id = mp.id
               AND mm.user_id = u.id
-            WHERE mp.deleted_at IS NULL
+            WHERE ${SqlRules.notDeleted('mp')}
               AND (
                 mp.created_by_user_id = u.id
                 OR mm.user_id IS NOT NULL
@@ -108,7 +109,7 @@ class UserPublicProfileRepository {
         FROM public.users AS u
         WHERE u.id = @targetUserId
           AND u.status = 'active'
-          AND u.deleted_at IS NULL
+          AND ${SqlRules.notDeleted('u')}
         LIMIT 1
       '''),
       parameters: {

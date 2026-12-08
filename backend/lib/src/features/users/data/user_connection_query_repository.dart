@@ -1,4 +1,5 @@
 import 'package:backend/src/core/database/database_pool.dart';
+import 'package:backend/src/core/database/sql_rules.dart';
 import 'package:postgres/postgres.dart';
 
 /// Handles paginated follower and following queries.
@@ -42,7 +43,7 @@ class UserConnectionQueryRepository {
         FROM public.users AS u
         WHERE u.id = @targetUserId
           AND u.status = 'active'
-          AND u.deleted_at IS NULL
+          AND ${SqlRules.notDeleted('u')}
         LIMIT 1
       '''),
       parameters: {
@@ -81,7 +82,7 @@ class UserConnectionQueryRepository {
           ON u.id = f.$memberColumn
         WHERE f.$relationColumn = @targetUserId
           AND u.status = 'active'
-          AND u.deleted_at IS NULL
+          AND ${SqlRules.notDeleted('u')}
           AND NOT EXISTS (
             SELECT 1
             FROM public.user_blocks AS b
@@ -134,7 +135,7 @@ class UserConnectionQueryRepository {
           ON u.id = f.$memberColumn
         WHERE f.$relationColumn = @targetUserId
           AND u.status = 'active'
-          AND u.deleted_at IS NULL
+          AND ${SqlRules.notDeleted('u')}
           AND NOT EXISTS (
             SELECT 1
             FROM public.user_blocks AS b

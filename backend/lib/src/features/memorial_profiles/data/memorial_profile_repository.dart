@@ -1,4 +1,5 @@
 import 'package:backend/src/core/database/database_pool.dart';
+import 'package:backend/src/core/database/sql_rules.dart';
 import 'package:postgres/postgres.dart';
 
 /// Handles database operations for memorial profiles and memberships.
@@ -163,8 +164,8 @@ class MemorialProfileRepository {
         LEFT JOIN public.memorial_members AS creator_membership
           ON creator_membership.memorial_profile_id = mp.id
           AND creator_membership.user_id = mp.created_by_user_id
-        WHERE mp.deleted_at IS NULL
-          AND u.deleted_at IS NULL
+        WHERE ${SqlRules.notDeleted('mp')}
+          AND ${SqlRules.notDeleted('u')}
           AND u.status = 'active'
           AND lower(mp.full_name) LIKE lower(@query)
         ORDER BY
@@ -331,8 +332,8 @@ class MemorialProfileRepository {
           AND membership.user_id = @userId
 
         WHERE mp.id = @profileId
-          AND mp.deleted_at IS NULL
-          AND creator.deleted_at IS NULL
+          AND ${SqlRules.notDeleted('mp')}
+          AND ${SqlRules.notDeleted('creator')}
           AND creator.status = 'active'
 
         LIMIT 1
@@ -537,8 +538,8 @@ class MemorialProfileRepository {
           ON viewer_membership.memorial_profile_id = mp.id
           AND viewer_membership.user_id = @userId
 
-        WHERE mp.deleted_at IS NULL
-          AND creator.deleted_at IS NULL
+        WHERE ${SqlRules.notDeleted('mp')}
+          AND ${SqlRules.notDeleted('creator')}
           AND creator.status = 'active'
           AND (
             mp.created_by_user_id = @userId
@@ -594,7 +595,7 @@ class MemorialProfileRepository {
           AND mm.memorial_profile_id = @profileId
           AND mm.user_id = @userId
           AND mp.created_by_user_id <> @userId
-          AND mp.deleted_at IS NULL
+          AND ${SqlRules.notDeleted('mp')}
         RETURNING mm.id
       '''),
       parameters: {
