@@ -1,4 +1,3 @@
-
 import 'package:backend/src/features/auth/application/auth_service.dart';
 import 'package:backend/src/features/auth/data/auth_repository.dart';
 import 'package:backend/src/features/comments/application/comment_service.dart';
@@ -77,12 +76,10 @@ class AppServices {
   MediaStorage? _mediaStorage;
 
   /// Authentication service.
-  AuthService get authService =>
-      _authService ??= AuthService(AuthRepository());
+  AuthService get authService => _authService ??= AuthService(AuthRepository());
 
   /// Post application service.
-  PostService get postService =>
-      _postService ??= PostService(PostRepository());
+  PostService get postService => _postService ??= PostService(PostRepository());
 
   /// Comment application service.
   CommentService get commentService =>
@@ -99,8 +96,7 @@ class AppServices {
       );
 
   /// User application service.
-  UserService get userService =>
-      _userService ??= UserService(UserRepository());
+  UserService get userService => _userService ??= UserService(UserRepository());
 
   /// Public profile application service.
   UserPublicProfileService get userPublicProfileService =>
@@ -137,8 +133,7 @@ class AppServices {
       );
 
   /// Shared media storage provider.
-  MediaStorage get mediaStorage =>
-      _mediaStorage ??= LocalMediaStorage();
+  MediaStorage get mediaStorage => _mediaStorage ??= LocalMediaStorage();
 
   /// Resumable media upload service.
   MediaUploadService get mediaUploadService =>

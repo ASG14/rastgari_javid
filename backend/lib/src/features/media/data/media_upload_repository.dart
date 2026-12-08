@@ -1,4 +1,3 @@
-
 import 'package:backend/src/core/database/database_pool.dart';
 import 'package:postgres/postgres.dart';
 
@@ -194,14 +193,11 @@ class MediaUploadRepository {
             return {'_expired': true};
           }
 
-          final expectedSize =
-              (row['expected_size_bytes'] as num).toInt();
+          final expectedSize = (row['expected_size_bytes'] as num).toInt();
 
-          final committedOffset =
-              (row['received_size_bytes'] as num).toInt();
+          final committedOffset = (row['received_size_bytes'] as num).toInt();
 
-          final chunkSize =
-              (row['chunk_size_bytes'] as num).toInt();
+          final chunkSize = (row['chunk_size_bytes'] as num).toInt();
 
           if (offset != committedOffset) {
             throw MediaUploadException(
@@ -334,8 +330,7 @@ class MediaUploadRepository {
           // Idempotency: return the asset created by the first request.
           // This check intentionally happens before checksum validation.
           if (status == 'completed') {
-            final assetId =
-                (upload['completed_media_asset_id'] as num).toInt();
+            final assetId = (upload['completed_media_asset_id'] as num).toInt();
 
             final existing = await session.execute(
               Sql.named('''
@@ -399,11 +394,9 @@ class MediaUploadRepository {
             );
           }
 
-          final expectedSize =
-              (upload['expected_size_bytes'] as num).toInt();
+          final expectedSize = (upload['expected_size_bytes'] as num).toInt();
 
-          final receivedSize =
-              (upload['received_size_bytes'] as num).toInt();
+          final receivedSize = (upload['received_size_bytes'] as num).toInt();
 
           if (expectedSize != receivedSize) {
             throw const MediaUploadException(
@@ -424,8 +417,7 @@ class MediaUploadRepository {
               upload['expected_checksum_sha256'] as String?;
 
           if (expectedChecksum != null &&
-              expectedChecksum.toLowerCase() !=
-                  checksum.toLowerCase()) {
+              expectedChecksum.toLowerCase() != checksum.toLowerCase()) {
             throw const MediaUploadException(
               'Checksum فایل با مقدار اعلام‌شده مطابقت ندارد.',
               statusCode: 422,

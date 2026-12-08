@@ -1,6 +1,26 @@
-
 import 'package:backend/src/core/database/database_pool.dart';
 import 'package:postgres/postgres.dart';
+
+/// Metadata for a generated media variant.
+class MediaVariantRecord {
+  const MediaVariantRecord({
+    required this.variantKey,
+    required this.storageKey,
+    required this.mimeType,
+    required this.sizeBytes,
+    this.width,
+    this.height,
+    this.checksumSha256,
+  });
+
+  final String variantKey;
+  final String storageKey;
+  final String mimeType;
+  final int sizeBytes;
+  final int? width;
+  final int? height;
+  final String? checksumSha256;
+}
 
 /// Handles the database queue used by asynchronous media processors.
 class MediaProcessingJobRepository {
@@ -135,8 +155,6 @@ class MediaProcessingJobRepository {
   }
 
   /// Renews the active lease owned by [workerId].
-  ///
-  /// Returns false if the lease expired or another worker owns the job.
   Future<bool> renewJobLease({
     required int jobId,
     required String workerId,
@@ -168,17 +186,18 @@ class MediaProcessingJobRepository {
     return result.isNotEmpty;
   }
 
-  /// Marks a job as completed and its media asset as ready.
+  /// Marks a job as completed and persists its generated variants.
   ///
-  /// The final file size and checksum are persisted atomically with
-  /// the completed job state.
-  ///
-  /// Returns false if the job is no longer owned by this worker.
+  /// All database changes happen atomically.
   Future<bool> completeJob({
     required int jobId,
     required String workerId,
     required int finalSizeBytes,
     required String finalChecksum,
+    required String finalMimeType,
+    required List<MediaVariantRecord> variants,
+    int? width,
+    int? height,
   }) {
     _validateWorkerId(workerId);
 
@@ -190,11 +209,89 @@ class MediaProcessingJobRepository {
       );
     }
 
-    if (!RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(finalChecksum)) {
+    if (!_isValidChecksum(finalChecksum)) {
       throw ArgumentError.value(
         finalChecksum,
         'finalChecksum',
         'Final checksum must be a SHA-256 hexadecimal string.',
+      );
+    }
+
+    if (finalMimeType.trim().isEmpty) {
+      throw ArgumentError.value(
+        finalMimeType,
+        'finalMimeType',
+      );
+    }
+
+    if ((width != null && width <= 0) || (height != null && height <= 0)) {
+      throw ArgumentError(
+        'Image dimensions must be greater than zero.',
+      );
+    }
+
+    if (variants.isEmpty) {
+      throw ArgumentError(
+        'At least the master variant must be provided.',
+      );
+    }
+
+    final variantKeys = <String>{};
+    final storageKeys = <String>{};
+
+    for (final variant in variants) {
+      if (variant.variantKey.trim().isEmpty || variant.variantKey.length > 40) {
+        throw ArgumentError.value(
+          variant.variantKey,
+          'variantKey',
+        );
+      }
+
+      if (!variantKeys.add(variant.variantKey)) {
+        throw ArgumentError(
+          'Duplicate media variant key: ${variant.variantKey}',
+        );
+      }
+
+      if (variant.storageKey.trim().isEmpty ||
+          !storageKeys.add(variant.storageKey)) {
+        throw ArgumentError(
+          'Invalid or duplicate media variant storage key.',
+        );
+      }
+
+      if (variant.sizeBytes <= 0) {
+        throw ArgumentError.value(
+          variant.sizeBytes,
+          'variant.sizeBytes',
+        );
+      }
+
+      if (variant.mimeType.trim().isEmpty) {
+        throw ArgumentError.value(
+          variant.mimeType,
+          'variant.mimeType',
+        );
+      }
+
+      if ((variant.width != null && variant.width! <= 0) ||
+          (variant.height != null && variant.height! <= 0)) {
+        throw ArgumentError(
+          'Variant dimensions must be greater than zero.',
+        );
+      }
+
+      if (variant.checksumSha256 != null &&
+          !_isValidChecksum(variant.checksumSha256!)) {
+        throw ArgumentError(
+          'Variant checksum is invalid.',
+        );
+      }
+    }
+
+    if (!variantKeys.contains('master')) {
+      throw ArgumentError(
+        'The master variant is required.',
       );
     }
 
@@ -223,8 +320,8 @@ class MediaProcessingJobRepository {
 
       if (result.isEmpty) return false;
 
-      final mediaAssetId =
-          (result.first.toColumnMap()['media_asset_id'] as num).toInt();
+      final mediaAssetId = (result.first.toColumnMap()['media_asset_id'] as num)
+          .toInt();
 
       final assetResult = await session.execute(
         Sql.named('''
@@ -233,6 +330,9 @@ class MediaProcessingJobRepository {
             processing_status = 'ready',
             size_bytes = @sizeBytes,
             checksum_sha256 = @checksum,
+            mime_type = @mimeType,
+            width = @width,
+            height = @height,
             updated_at = CURRENT_TIMESTAMP
           WHERE id = @mediaAssetId
             AND processing_status = 'processing'
@@ -242,6 +342,9 @@ class MediaProcessingJobRepository {
           'mediaAssetId': mediaAssetId,
           'sizeBytes': finalSizeBytes,
           'checksum': finalChecksum.toLowerCase(),
+          'mimeType': finalMimeType,
+          'width': width,
+          'height': height,
         },
       );
 
@@ -251,16 +354,56 @@ class MediaProcessingJobRepository {
         );
       }
 
+      for (final variant in variants) {
+        await session.execute(
+          Sql.named('''
+            INSERT INTO public.media_variants (
+              media_asset_id,
+              variant_key,
+              storage_key,
+              mime_type,
+              size_bytes,
+              width,
+              height,
+              checksum_sha256
+            )
+            VALUES (
+              @mediaAssetId,
+              @variantKey,
+              @storageKey,
+              @mimeType,
+              @sizeBytes,
+              @width,
+              @height,
+              @checksum
+            )
+            ON CONFLICT (media_asset_id, variant_key)
+            DO UPDATE SET
+              storage_key = EXCLUDED.storage_key,
+              mime_type = EXCLUDED.mime_type,
+              size_bytes = EXCLUDED.size_bytes,
+              width = EXCLUDED.width,
+              height = EXCLUDED.height,
+              checksum_sha256 = EXCLUDED.checksum_sha256
+          '''),
+          parameters: {
+            'mediaAssetId': mediaAssetId,
+            'variantKey': variant.variantKey,
+            'storageKey': variant.storageKey,
+            'mimeType': variant.mimeType,
+            'sizeBytes': variant.sizeBytes,
+            'width': variant.width,
+            'height': variant.height,
+            'checksum': variant.checksumSha256?.toLowerCase(),
+          },
+        );
+      }
+
       return true;
     });
   }
 
   /// Records a processing failure and schedules a retry when possible.
-  ///
-  /// Once the maximum number of attempts is reached, the job and its
-  /// media asset are marked as failed.
-  ///
-  /// Returns false if the job is no longer owned by this worker.
   Future<bool> failJob({
     required int jobId,
     required String workerId,
@@ -350,6 +493,10 @@ class MediaProcessingJobRepository {
 
       return true;
     });
+  }
+
+  bool _isValidChecksum(String checksum) {
+    return RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(checksum);
   }
 
   void _validateWorkerId(String workerId) {

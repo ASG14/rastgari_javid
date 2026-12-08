@@ -1,4 +1,3 @@
-
 import 'dart:developer' as developer;
 import 'dart:io';
 
@@ -7,11 +6,9 @@ import 'package:backend/src/features/media/data/media_processing_job_repository.
 import 'package:backend/src/features/media/infrastructure/local_media_storage.dart';
 
 Future<void> main() async {
-  final configuredWorkerId =
-      Platform.environment['RJ_MEDIA_WORKER_ID']?.trim();
+  final configuredWorkerId = Platform.environment['RJ_MEDIA_WORKER_ID']?.trim();
 
-  final workerId = configuredWorkerId != null &&
-          configuredWorkerId.isNotEmpty
+  final workerId = configuredWorkerId != null && configuredWorkerId.isNotEmpty
       ? configuredWorkerId
       : 'media-worker-$pid';
 

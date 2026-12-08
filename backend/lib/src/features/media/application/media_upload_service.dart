@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 import 'dart:math';
 
@@ -156,8 +155,7 @@ class MediaUploadService {
           );
         }
 
-        final temporaryKey =
-            session['temporary_storage_key'] as String;
+        final temporaryKey = session['temporary_storage_key'] as String;
 
         final actualLength = await _storage.length(temporaryKey);
 
@@ -233,11 +231,9 @@ class MediaUploadService {
       );
     }
 
-    final expectedSize =
-        (session['expected_size_bytes'] as num).toInt();
+    final expectedSize = (session['expected_size_bytes'] as num).toInt();
 
-    final temporaryKey =
-        session['temporary_storage_key'] as String;
+    final temporaryKey = session['temporary_storage_key'] as String;
 
     final actualLength = await _storage.length(temporaryKey);
 
@@ -254,8 +250,7 @@ class MediaUploadService {
 
     final checksum = calculatedChecksum.toString();
 
-    final expectedChecksum =
-        session['expected_checksum_sha256'] as String?;
+    final expectedChecksum = session['expected_checksum_sha256'] as String?;
 
     if (expectedChecksum != null &&
         expectedChecksum.toLowerCase() != checksum) {
@@ -313,9 +308,7 @@ class MediaUploadService {
 
     if (normalized.isEmpty) return null;
 
-    return normalized.length > 255
-        ? normalized.substring(0, 255)
-        : normalized;
+    return normalized.length > 255 ? normalized.substring(0, 255) : normalized;
   }
 
   String _generateSessionKey() {

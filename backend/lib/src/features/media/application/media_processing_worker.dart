@@ -1,24 +1,24 @@
-
 import 'dart:async';
+import 'dart:developer' as developer;
+import 'dart:typed_data';
 
-import 'package:crypto/crypto.dart';
+import 'package:backend/src/features/media/application/image_media_processor.dart';
 import 'package:backend/src/features/media/data/media_processing_job_repository.dart';
 import 'package:backend/src/features/media/domain/media_storage.dart';
+import 'package:crypto/crypto.dart';
 
 /// Processes media jobs from the persistent PostgreSQL queue.
-///
-/// The current implementation safely copies the uploaded source object
-/// to its canonical storage key and verifies its SHA-256 checksum.
-/// Format-specific transformations can be added behind this worker later.
 class MediaProcessingWorker {
   MediaProcessingWorker({
     required MediaProcessingJobRepository repository,
     required MediaStorage storage,
     required String workerId,
+    ImageMediaProcessor imageProcessor = const ImageMediaProcessor(),
     this.pollInterval = const Duration(seconds: 3),
     this.leaseDuration = const Duration(minutes: 10),
   }) : _repository = repository,
        _storage = storage,
+       _imageProcessor = imageProcessor,
        workerId = workerId.trim() {
     if (this.workerId.isEmpty || this.workerId.length > 120) {
       throw ArgumentError.value(
@@ -47,10 +47,13 @@ class MediaProcessingWorker {
 
   final MediaProcessingJobRepository _repository;
   final MediaStorage _storage;
+  final ImageMediaProcessor _imageProcessor;
 
   final String workerId;
   final Duration pollInterval;
   final Duration leaseDuration;
+
+  static const int _storageChunkSize = 4 * 1024 * 1024;
 
   bool _stopping = false;
 
@@ -74,7 +77,15 @@ class MediaProcessingWorker {
 
     try {
       await _processJob(job);
-    } catch (error) {
+    } catch (error, stackTrace) {
+      developer.log(
+        'Media processing failed for job $jobId.',
+        error: error,
+        stackTrace: stackTrace,
+        name: 'media.worker',
+        level: 1000,
+      );
+
       await _repository.failJob(
         jobId: jobId,
         workerId: workerId,
@@ -132,33 +143,233 @@ class MediaProcessingWorker {
 
     if (sourceLength == null || sourceLength != expectedSize) {
       throw StateError(
-        'Source file size does not match the expected size for job $jobId.',
+        'Source file size does not match the expected size '
+        'for job $jobId.',
       );
     }
 
-    // Calculate the source checksum without loading the entire file
-    // into memory.
-    final sourceDigest = await sha256.bind(
-      _storage.read(sourceKey),
-    ).first;
+    final mediaType = job['media_type'] as String;
+    final originalMimeType = job['mime_type'] as String;
 
-    final sourceChecksum = sourceDigest.toString();
+    late final int finalSizeBytes;
+    late final String finalChecksum;
+    late final String finalMimeType;
 
-    final expectedChecksum =
-        job['original_checksum_sha256'] as String?;
+    int? finalWidth;
+    int? finalHeight;
+
+    final variants = <MediaVariantRecord>[];
+
+    if (mediaType == 'image') {
+      final processed = await _processImage(
+        job: job,
+        sourceKey: sourceKey,
+        expectedSize: expectedSize,
+        originalMimeType: originalMimeType,
+      );
+
+      final masterBytes = processed.canonicalBytes;
+
+      if (masterBytes.isEmpty) {
+        throw StateError(
+          'The processed master file is empty for job $jobId.',
+        );
+      }
+
+      final masterChecksum = sha256.convert(masterBytes).toString();
+
+      await _writeBytes(
+        jobId: jobId,
+        key: destinationKey,
+        bytes: masterBytes,
+      );
+
+      finalSizeBytes = masterBytes.length;
+      finalChecksum = masterChecksum;
+      finalMimeType = processed.mimeType;
+      finalWidth = processed.width;
+      finalHeight = processed.height;
+
+      variants.add(
+        MediaVariantRecord(
+          variantKey: 'master',
+          storageKey: destinationKey,
+          mimeType: processed.mimeType,
+          sizeBytes: masterBytes.length,
+          width: processed.width,
+          height: processed.height,
+          checksumSha256: masterChecksum,
+        ),
+      );
+
+      for (final variant in processed.variants) {
+        final variantStorageKey = '$destinationKey-${variant.key}.webp';
+
+        final variantChecksum = sha256.convert(variant.bytes).toString();
+
+        await _writeBytes(
+          jobId: jobId,
+          key: variantStorageKey,
+          bytes: variant.bytes,
+        );
+
+        variants.add(
+          MediaVariantRecord(
+            variantKey: variant.key,
+            storageKey: variantStorageKey,
+            mimeType: variant.mimeType,
+            sizeBytes: variant.bytes.length,
+            width: variant.width,
+            height: variant.height,
+            checksumSha256: variantChecksum,
+          ),
+        );
+      }
+    } else {
+      final copied = await _copyUnprocessedMedia(
+        jobId: jobId,
+        sourceKey: sourceKey,
+        destinationKey: destinationKey,
+        expectedSize: expectedSize,
+        expectedChecksum: job['original_checksum_sha256'] as String?,
+      );
+
+      finalSizeBytes = copied.sizeBytes;
+      finalChecksum = copied.checksum;
+      finalMimeType = originalMimeType;
+      finalWidth = _nullableInt(job['width']);
+      finalHeight = _nullableInt(job['height']);
+
+      variants.add(
+        MediaVariantRecord(
+          variantKey: 'master',
+          storageKey: destinationKey,
+          mimeType: originalMimeType,
+          sizeBytes: copied.sizeBytes,
+          width: finalWidth,
+          height: finalHeight,
+          checksumSha256: copied.checksum,
+        ),
+      );
+    }
+
+    final leaseIsActive = await _repository.renewJobLease(
+      jobId: jobId,
+      workerId: workerId,
+      leaseDuration: leaseDuration,
+    );
+
+    if (!leaseIsActive) {
+      throw StateError(
+        'Processing lease was lost for job $jobId.',
+      );
+    }
+
+    final destinationLength = await _storage.length(destinationKey);
+
+    if (destinationLength != finalSizeBytes) {
+      throw StateError(
+        'Destination file size verification failed for job $jobId.',
+      );
+    }
+
+    final destinationDigest = await sha256
+        .bind(
+          _storage.read(destinationKey),
+        )
+        .first;
+
+    if (destinationDigest.toString() != finalChecksum) {
+      throw StateError(
+        'Destination checksum verification failed for job $jobId.',
+      );
+    }
+
+    final completed = await _repository.completeJob(
+      jobId: jobId,
+      workerId: workerId,
+      finalSizeBytes: finalSizeBytes,
+      finalChecksum: finalChecksum,
+      finalMimeType: finalMimeType,
+      width: finalWidth,
+      height: finalHeight,
+      variants: variants,
+    );
+
+    if (!completed) {
+      throw StateError(
+        'Job $jobId is no longer owned by this worker.',
+      );
+    }
+
+    // The database now confirms that the master and all variants
+    // are ready. It is now safe to remove the uploaded source.
+    try {
+      await _storage.delete(sourceKey);
+    } catch (error, stackTrace) {
+      developer.log(
+        'The source file could not be deleted after completing '
+        'job $jobId. Manual cleanup may be required.',
+        error: error,
+        stackTrace: stackTrace,
+        name: 'media.worker',
+        level: 900,
+      );
+    }
+  }
+
+  Future<ProcessedMedia> _processImage({
+    required Map<String, dynamic> job,
+    required String sourceKey,
+    required int expectedSize,
+    required String originalMimeType,
+  }) async {
+    final sourceBytes = await _readAllBytes(
+      sourceKey,
+      expectedSize: expectedSize,
+    );
+
+    final sourceChecksum = sha256.convert(sourceBytes).toString();
+
+    final expectedChecksum = job['original_checksum_sha256'] as String?;
 
     if (expectedChecksum != null &&
         expectedChecksum.toLowerCase() != sourceChecksum) {
       throw StateError(
-        'Source file checksum verification failed for job $jobId.',
+        'Source file checksum verification failed.',
       );
     }
 
-    // A previous attempt may have left a partial destination file.
-    // Start from zero so the retry is deterministic.
-    final destinationExists = await _storage.exists(destinationKey);
+    return _imageProcessor.process(
+      sourceBytes: sourceBytes,
+      originalMimeType: originalMimeType,
+    );
+  }
 
-    if (destinationExists) {
+  /// Copies audio and video without loading the entire file into memory.
+  Future<_CopiedMedia> _copyUnprocessedMedia({
+    required int jobId,
+    required String sourceKey,
+    required String destinationKey,
+    required int expectedSize,
+    required String? expectedChecksum,
+  }) async {
+    final sourceDigest = await sha256
+        .bind(
+          _storage.read(sourceKey),
+        )
+        .first;
+
+    final sourceChecksum = sourceDigest.toString();
+
+    if (expectedChecksum != null &&
+        expectedChecksum.toLowerCase() != sourceChecksum) {
+      throw StateError(
+        'Source file checksum verification failed.',
+      );
+    }
+
+    if (await _storage.exists(destinationKey)) {
       await _storage.truncate(
         key: destinationKey,
         length: 0,
@@ -178,7 +389,7 @@ class MediaProcessingWorker {
 
       if (!leaseIsActive) {
         throw StateError(
-          'Processing lease was lost for job $jobId.',
+          'Processing lease was lost while copying job $jobId.',
         );
       }
 
@@ -193,48 +404,119 @@ class MediaProcessingWorker {
 
     if (writtenBytes != expectedSize) {
       throw StateError(
-        'Copied file size does not match the expected size '
-        'for job $jobId.',
+        'Copied file size does not match the expected size.',
       );
     }
 
-    final destinationLength = await _storage.length(destinationKey);
-
-    if (destinationLength != expectedSize) {
-      throw StateError(
-        'Destination file size verification failed for job $jobId.',
-      );
-    }
-
-    final destinationDigest = await sha256.bind(
-      _storage.read(destinationKey),
-    ).first;
+    final destinationDigest = await sha256
+        .bind(
+          _storage.read(destinationKey),
+        )
+        .first;
 
     final destinationChecksum = destinationDigest.toString();
 
     if (destinationChecksum != sourceChecksum) {
       throw StateError(
-        'Destination checksum verification failed for job $jobId.',
+        'Destination checksum verification failed.',
       );
     }
 
-    final completed = await _repository.completeJob(
-      jobId: jobId,
-      workerId: workerId,
-      finalSizeBytes: destinationLength!,
-      finalChecksum: destinationChecksum,
+    return _CopiedMedia(
+      sizeBytes: writtenBytes,
+      checksum: destinationChecksum,
     );
+  }
 
-    if (!completed) {
-      // Another worker may have reclaimed the job.
-      // Keep the source file so that the new owner can retry safely.
+  Future<Uint8List> _readAllBytes(
+    String key, {
+    required int expectedSize,
+  }) async {
+    final builder = BytesBuilder(copy: false);
+
+    await for (final chunk in _storage.read(key)) {
+      builder.add(chunk);
+    }
+
+    final bytes = builder.takeBytes();
+
+    if (bytes.length != expectedSize) {
       throw StateError(
-        'Job $jobId is no longer owned by this worker.',
+        'The source file size changed while it was being read.',
       );
     }
 
-    // The database now confirms that the canonical object is ready.
-    // Only now is it safe to delete the temporary source.
-    await _storage.delete(sourceKey);
+    return bytes;
   }
+
+  Future<void> _writeBytes({
+    required int jobId,
+    required String key,
+    required Uint8List bytes,
+  }) async {
+    if (bytes.isEmpty) {
+      throw ArgumentError(
+        'Cannot write an empty media object.',
+      );
+    }
+
+    if (await _storage.exists(key)) {
+      await _storage.truncate(
+        key: key,
+        length: 0,
+      );
+    } else {
+      await _storage.create(key);
+    }
+
+    var offset = 0;
+
+    while (offset < bytes.length) {
+      final leaseIsActive = await _repository.renewJobLease(
+        jobId: jobId,
+        workerId: workerId,
+        leaseDuration: leaseDuration,
+      );
+
+      if (!leaseIsActive) {
+        throw StateError(
+          'Processing lease was lost while writing job $jobId.',
+        );
+      }
+
+      final end = (offset + _storageChunkSize).clamp(0, bytes.length).toInt();
+
+      await _storage.append(
+        key: key,
+        offset: offset,
+        bytes: bytes.sublist(offset, end),
+      );
+
+      offset = end;
+    }
+
+    final actualLength = await _storage.length(key);
+
+    if (actualLength != bytes.length) {
+      throw StateError(
+        'Written media object size verification failed.',
+      );
+    }
+  }
+
+  int? _nullableInt(dynamic value) {
+    if (value == null) return null;
+
+    return (value as num).toInt();
+  }
+}
+
+class _CopiedMedia {
+  const _CopiedMedia({
+    required this.sizeBytes,
+    required this.checksum,
+  });
+
+  final int sizeBytes;
+  final String checksum;
 }
