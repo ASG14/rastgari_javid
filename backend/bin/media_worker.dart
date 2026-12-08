@@ -13,7 +13,7 @@ Future<void> main() async {
   final workerId = configuredWorkerId != null &&
           configuredWorkerId.isNotEmpty
       ? configuredWorkerId
-      : 'media-worker-${pid}';
+      : 'media-worker-$pid';
 
   final worker = MediaProcessingWorker(
     repository: MediaProcessingJobRepository(),
@@ -26,21 +26,21 @@ Future<void> main() async {
     name: 'media.worker',
   );
 
-  ProcessSignal.sigint.watch().listen((_) {
+  void handleShutdown(ProcessSignal signal) {
     developer.log(
-      'Media processing worker is stopping.',
+      'Media processing worker received $signal and is stopping.',
       name: 'media.worker',
     );
     worker.stop();
-  });
+  }
 
-  ProcessSignal.sigterm.watch().listen((_) {
-    developer.log(
-      'Media processing worker is stopping.',
-      name: 'media.worker',
-    );
-    worker.stop();
-  });
+  // Ctrl+C works on Windows and Unix-like systems.
+  ProcessSignal.sigint.watch().listen(handleShutdown);
+
+  // SIGTERM is not supported for listening on Windows.
+  if (!Platform.isWindows) {
+    ProcessSignal.sigterm.watch().listen(handleShutdown);
+  }
 
   try {
     await worker.runForever();
