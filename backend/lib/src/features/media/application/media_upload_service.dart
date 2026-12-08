@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 import 'dart:math';
 
@@ -155,7 +156,8 @@ class MediaUploadService {
           );
         }
 
-        final temporaryKey = 'temporary/uploads/$userId/$sessionKey.upload';
+        final temporaryKey =
+            session['temporary_storage_key'] as String;
 
         final actualLength = await _storage.length(temporaryKey);
 
@@ -192,6 +194,9 @@ class MediaUploadService {
   }
 
   /// Verifies and finalizes a completely uploaded file.
+  ///
+  /// The original file remains in temporary storage.
+  /// Finalization only creates the database asset and processing job.
   Future<Map<String, dynamic>> finalizeSession({
     required String sessionKey,
     required int userId,
@@ -208,14 +213,16 @@ class MediaUploadService {
       );
     }
 
-    // The repository handles completed sessions idempotently.
+    final permanentKey = 'media/$userId/$sessionKey/master';
+
+    // A completed session is handled idempotently by the repository.
+    // No file read or checksum calculation is needed in this case.
     if (session['status'] == 'completed') {
       return _repository.finalizeSession(
         sessionKey: sessionKey,
         userId: userId,
-        permanentStorageKey: '',
-        checksum: '',
-        promoteObject: (_) async {},
+        permanentStorageKey: permanentKey,
+        checksum: null,
       );
     }
 
@@ -226,9 +233,11 @@ class MediaUploadService {
       );
     }
 
-    final expectedSize = (session['expected_size_bytes'] as num).toInt();
+    final expectedSize =
+        (session['expected_size_bytes'] as num).toInt();
 
-    final temporaryKey = session['temporary_storage_key'] as String;
+    final temporaryKey =
+        session['temporary_storage_key'] as String;
 
     final actualLength = await _storage.length(temporaryKey);
 
@@ -245,7 +254,8 @@ class MediaUploadService {
 
     final checksum = calculatedChecksum.toString();
 
-    final expectedChecksum = session['expected_checksum_sha256'] as String?;
+    final expectedChecksum =
+        session['expected_checksum_sha256'] as String?;
 
     if (expectedChecksum != null &&
         expectedChecksum.toLowerCase() != checksum) {
@@ -255,39 +265,15 @@ class MediaUploadService {
       );
     }
 
-    final permanentKey = 'original/$userId/$sessionKey';
-
-    var promoted = false;
-
-    try {
-      final result = await _repository.finalizeSession(
-        sessionKey: sessionKey,
-        userId: userId,
-        permanentStorageKey: permanentKey,
-        checksum: checksum,
-        promoteObject: (key) async {
-          await _storage.promote(
-            temporaryKey: key,
-            destinationKey: permanentKey,
-          );
-          promoted = true;
-        },
-      );
-
-      return result;
-    } catch (_) {
-      // Compensate if the database transaction failed after
-      // the physical file was moved.
-      if (promoted &&
-          await _storage.exists(permanentKey) &&
-          !await _storage.exists(temporaryKey)) {
-        await _storage.promote(
-          temporaryKey: permanentKey,
-          destinationKey: temporaryKey,
-        );
-      }
-      rethrow;
-    }
+    // No physical file movement happens here.
+    // The worker will read temporaryStorageKey and write the
+    // processed output to permanentStorageKey.
+    return _repository.finalizeSession(
+      sessionKey: sessionKey,
+      userId: userId,
+      permanentStorageKey: permanentKey,
+      checksum: checksum,
+    );
   }
 
   int _maximumSize(String mediaType) {
@@ -327,7 +313,9 @@ class MediaUploadService {
 
     if (normalized.isEmpty) return null;
 
-    return normalized.length > 255 ? normalized.substring(0, 255) : normalized;
+    return normalized.length > 255
+        ? normalized.substring(0, 255)
+        : normalized;
   }
 
   String _generateSessionKey() {

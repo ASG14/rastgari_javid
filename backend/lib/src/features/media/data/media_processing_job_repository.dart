@@ -1,3 +1,4 @@
+
 import 'package:backend/src/core/database/database_pool.dart';
 import 'package:postgres/postgres.dart';
 
@@ -119,12 +120,20 @@ class MediaProcessingJobRepository {
             assets.checksum_sha256,
             assets.width,
             assets.height,
-            assets.duration_ms
+            assets.duration_ms,
+            uploads.temporary_storage_key AS source_storage_key
           FROM claimed
           JOIN public.media_assets AS assets
             ON assets.id = claimed.media_asset_id
           JOIN updated_asset
             ON updated_asset.id = assets.id
+          LEFT JOIN LATERAL (
+            SELECT upload_sessions.temporary_storage_key
+            FROM public.media_upload_sessions AS upload_sessions
+            WHERE upload_sessions.completed_media_asset_id = assets.id
+            ORDER BY upload_sessions.updated_at DESC
+            LIMIT 1
+          ) AS uploads ON TRUE
           LIMIT 1
         '''),
         parameters: {
@@ -141,11 +150,23 @@ class MediaProcessingJobRepository {
 
   /// Marks a job as completed and its media asset as ready.
   ///
-  /// Returns false if the job is no longer owned by this worker.
+  /// The worker must still own an active lease.
+  /// Returns false if the job is no longer owned by this worker
+  /// or its lease has expired.
   Future<bool> completeJob({
     required int jobId,
     required String workerId,
   }) {
+    final normalizedWorkerId = workerId.trim();
+
+    if (normalizedWorkerId.isEmpty || normalizedWorkerId.length > 120) {
+      throw ArgumentError.value(
+        workerId,
+        'workerId',
+        'Worker ID must contain between 1 and 120 characters.',
+      );
+    }
+
     return database.runTx((session) async {
       final result = await session.execute(
         Sql.named('''
@@ -160,28 +181,41 @@ class MediaProcessingJobRepository {
           WHERE id = @jobId
             AND status = 'processing'
             AND locked_by = @workerId
+            AND locked_until > CURRENT_TIMESTAMP
           RETURNING media_asset_id
         '''),
         parameters: {
           'jobId': jobId,
-          'workerId': workerId,
+          'workerId': normalizedWorkerId,
         },
       );
 
       if (result.isEmpty) return false;
 
-      final mediaAssetId = result.first.toColumnMap()['media_asset_id'] as int;
+      final mediaAssetId =
+          (result.first.toColumnMap()['media_asset_id'] as num).toInt();
 
-      await session.execute(
+      final assetResult = await session.execute(
         Sql.named('''
           UPDATE public.media_assets
           SET
             processing_status = 'ready',
             updated_at = CURRENT_TIMESTAMP
           WHERE id = @mediaAssetId
+            AND processing_status = 'processing'
+          RETURNING id
         '''),
-        parameters: {'mediaAssetId': mediaAssetId},
+        parameters: {
+          'mediaAssetId': mediaAssetId,
+        },
       );
+
+      if (assetResult.isEmpty) {
+        // Throwing inside the transaction rolls back the job update too.
+        throw StateError(
+          'The media asset could not be marked as ready.',
+        );
+      }
 
       return true;
     });
@@ -192,13 +226,25 @@ class MediaProcessingJobRepository {
   /// Once the maximum number of attempts is reached, the job and its
   /// media asset are marked as failed.
   ///
-  /// Returns false if the job is no longer owned by this worker.
+  /// The worker must still own an active lease.
+  /// Returns false if the job is no longer owned by this worker
+  /// or its lease has expired.
   Future<bool> failJob({
     required int jobId,
     required String workerId,
     required String error,
     Duration retryDelay = const Duration(minutes: 2),
   }) {
+    final normalizedWorkerId = workerId.trim();
+
+    if (normalizedWorkerId.isEmpty || normalizedWorkerId.length > 120) {
+      throw ArgumentError.value(
+        workerId,
+        'workerId',
+        'Worker ID must contain between 1 and 120 characters.',
+      );
+    }
+
     if (retryDelay.isNegative) {
       throw ArgumentError.value(
         retryDelay,
@@ -223,20 +269,23 @@ class MediaProcessingJobRepository {
           WHERE id = @jobId
             AND status = 'processing'
             AND locked_by = @workerId
+            AND locked_until > CURRENT_TIMESTAMP
           FOR UPDATE
         '''),
         parameters: {
           'jobId': jobId,
-          'workerId': workerId,
+          'workerId': normalizedWorkerId,
         },
       );
 
       if (lockedResult.isEmpty) return false;
 
       final job = lockedResult.first.toColumnMap();
+
       final attempts = (job['attempts'] as num).toInt();
       final maxAttempts = (job['max_attempts'] as num).toInt();
       final mediaAssetId = (job['media_asset_id'] as num).toInt();
+
       final isTerminalFailure = attempts >= maxAttempts;
 
       await session.execute(
@@ -269,7 +318,9 @@ class MediaProcessingJobRepository {
               updated_at = CURRENT_TIMESTAMP
             WHERE id = @mediaAssetId
           '''),
-          parameters: {'mediaAssetId': mediaAssetId},
+          parameters: {
+            'mediaAssetId': mediaAssetId,
+          },
         );
       }
 

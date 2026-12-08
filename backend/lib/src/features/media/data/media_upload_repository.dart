@@ -1,3 +1,4 @@
+
 import 'package:backend/src/core/database/database_pool.dart';
 import 'package:postgres/postgres.dart';
 
@@ -135,18 +136,18 @@ class MediaUploadRepository {
         .runTx((session) async {
           final result = await session.execute(
             Sql.named('''
-          SELECT
-            session_key,
-            expected_size_bytes,
-            received_size_bytes,
-            chunk_size_bytes,
-            status,
-            expires_at
-          FROM public.media_upload_sessions
-          WHERE session_key = @sessionKey
-            AND uploaded_by_user_id = @userId
-          FOR UPDATE
-        '''),
+              SELECT
+                session_key,
+                expected_size_bytes,
+                received_size_bytes,
+                chunk_size_bytes,
+                status,
+                expires_at
+              FROM public.media_upload_sessions
+              WHERE session_key = @sessionKey
+                AND uploaded_by_user_id = @userId
+              FOR UPDATE
+            '''),
             parameters: {
               'sessionKey': sessionKey,
               'userId': userId,
@@ -175,24 +176,32 @@ class MediaUploadRepository {
           ).toUtc();
 
           if (expiresAt.isBefore(DateTime.now().toUtc())) {
-            // Return a sentinel so the transaction can commit the
-            // expired state instead of rolling it back.
+            // Return a sentinel so the transaction can commit
+            // the expired state instead of rolling it back.
             await session.execute(
               Sql.named('''
-            UPDATE public.media_upload_sessions
-            SET status = 'expired',
-                updated_at = CURRENT_TIMESTAMP
-            WHERE session_key = @sessionKey
-          '''),
-              parameters: {'sessionKey': sessionKey},
+                UPDATE public.media_upload_sessions
+                SET
+                  status = 'expired',
+                  updated_at = CURRENT_TIMESTAMP
+                WHERE session_key = @sessionKey
+              '''),
+              parameters: {
+                'sessionKey': sessionKey,
+              },
             );
 
             return {'_expired': true};
           }
 
-          final expectedSize = (row['expected_size_bytes'] as num).toInt();
-          final committedOffset = (row['received_size_bytes'] as num).toInt();
-          final chunkSize = (row['chunk_size_bytes'] as num).toInt();
+          final expectedSize =
+              (row['expected_size_bytes'] as num).toInt();
+
+          final committedOffset =
+              (row['received_size_bytes'] as num).toInt();
+
+          final chunkSize =
+              (row['chunk_size_bytes'] as num).toInt();
 
           if (offset != committedOffset) {
             throw MediaUploadException(
@@ -236,24 +245,24 @@ class MediaUploadRepository {
 
           final updateResult = await session.execute(
             Sql.named('''
-          UPDATE public.media_upload_sessions
-          SET
-            received_size_bytes = @received,
-            status = CASE
-              WHEN @received = expected_size_bytes
-                THEN 'uploaded'
-              ELSE 'uploading'
-            END,
-            updated_at = CURRENT_TIMESTAMP
-          WHERE session_key = @sessionKey
-          RETURNING
-            session_key,
-            expected_size_bytes,
-            received_size_bytes,
-            chunk_size_bytes,
-            status,
-            expires_at
-        '''),
+              UPDATE public.media_upload_sessions
+              SET
+                received_size_bytes = @received,
+                status = CASE
+                  WHEN @received = expected_size_bytes
+                    THEN 'uploaded'
+                  ELSE 'uploading'
+                END,
+                updated_at = CURRENT_TIMESTAMP
+              WHERE session_key = @sessionKey
+              RETURNING
+                session_key,
+                expected_size_bytes,
+                received_size_bytes,
+                chunk_size_bytes,
+                status,
+                expires_at
+            '''),
             parameters: {
               'received': newOffset,
               'sessionKey': sessionKey,
@@ -269,41 +278,43 @@ class MediaUploadRepository {
               statusCode: 410,
             );
           }
+
           return result;
         });
   }
 
   /// Creates the media asset and processing job.
   ///
-  /// The storage promotion runs while the session row is locked.
-  /// A repeated request returns the already-created asset.
+  /// The uploaded source file remains in temporary storage.
+  /// This method only performs database operations.
+  ///
+  /// Repeated finalization requests return the existing asset.
   Future<Map<String, dynamic>> finalizeSession({
     required String sessionKey,
     required int userId,
     required String permanentStorageKey,
-    required String checksum,
-    required Future<void> Function(String temporaryKey) promoteObject,
+    required String? checksum,
   }) {
     return database
         .runTx((session) async {
           final selected = await session.execute(
             Sql.named('''
-          SELECT
-            session_key,
-            media_type,
-            declared_mime_type,
-            expected_size_bytes,
-            received_size_bytes,
-            temporary_storage_key,
-            expected_checksum_sha256,
-            status,
-            expires_at,
-            completed_media_asset_id
-          FROM public.media_upload_sessions
-          WHERE session_key = @sessionKey
-            AND uploaded_by_user_id = @userId
-          FOR UPDATE
-        '''),
+              SELECT
+                session_key,
+                media_type,
+                declared_mime_type,
+                expected_size_bytes,
+                received_size_bytes,
+                temporary_storage_key,
+                expected_checksum_sha256,
+                status,
+                expires_at,
+                completed_media_asset_id
+              FROM public.media_upload_sessions
+              WHERE session_key = @sessionKey
+                AND uploaded_by_user_id = @userId
+              FOR UPDATE
+            '''),
             parameters: {
               'sessionKey': sessionKey,
               'userId': userId,
@@ -320,26 +331,28 @@ class MediaUploadRepository {
           final upload = selected.first.toColumnMap();
           final status = upload['status'] as String;
 
-          // Idempotency: return the existing asset.
+          // Idempotency: return the asset created by the first request.
+          // This check intentionally happens before checksum validation.
           if (status == 'completed') {
-            final assetId = (upload['completed_media_asset_id'] as num).toInt();
+            final assetId =
+                (upload['completed_media_asset_id'] as num).toInt();
 
             final existing = await session.execute(
               Sql.named('''
-            SELECT
-              id,
-              media_type,
-              mime_type,
-              size_bytes,
-              processing_status,
-              storage_key,
-              created_at
-            FROM public.media_assets
-            WHERE id = @assetId
-              AND uploaded_by_user_id = @userId
-              AND deleted_at IS NULL
-            LIMIT 1
-          '''),
+                SELECT
+                  id,
+                  media_type,
+                  mime_type,
+                  size_bytes,
+                  processing_status,
+                  storage_key,
+                  created_at
+                FROM public.media_assets
+                WHERE id = @assetId
+                  AND uploaded_by_user_id = @userId
+                  AND deleted_at IS NULL
+                LIMIT 1
+              '''),
               parameters: {
                 'assetId': assetId,
                 'userId': userId,
@@ -365,12 +378,15 @@ class MediaUploadRepository {
           if (expiresAt.isBefore(DateTime.now().toUtc())) {
             await session.execute(
               Sql.named('''
-            UPDATE public.media_upload_sessions
-            SET status = 'expired',
-                updated_at = CURRENT_TIMESTAMP
-            WHERE session_key = @sessionKey
-          '''),
-              parameters: {'sessionKey': sessionKey},
+                UPDATE public.media_upload_sessions
+                SET
+                  status = 'expired',
+                  updated_at = CURRENT_TIMESTAMP
+                WHERE session_key = @sessionKey
+              '''),
+              parameters: {
+                'sessionKey': sessionKey,
+              },
             );
 
             return {'_expired': true};
@@ -383,8 +399,11 @@ class MediaUploadRepository {
             );
           }
 
-          final expectedSize = (upload['expected_size_bytes'] as num).toInt();
-          final receivedSize = (upload['received_size_bytes'] as num).toInt();
+          final expectedSize =
+              (upload['expected_size_bytes'] as num).toInt();
+
+          final receivedSize =
+              (upload['received_size_bytes'] as num).toInt();
 
           if (expectedSize != receivedSize) {
             throw const MediaUploadException(
@@ -393,58 +412,67 @@ class MediaUploadRepository {
             );
           }
 
+          if (checksum == null ||
+              !RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(checksum)) {
+            throw const MediaUploadException(
+              'Checksum فایل معتبر نیست.',
+              statusCode: 422,
+            );
+          }
+
           final expectedChecksum =
               upload['expected_checksum_sha256'] as String?;
 
           if (expectedChecksum != null &&
-              expectedChecksum.toLowerCase() != checksum.toLowerCase()) {
+              expectedChecksum.toLowerCase() !=
+                  checksum.toLowerCase()) {
             throw const MediaUploadException(
               'Checksum فایل با مقدار اعلام‌شده مطابقت ندارد.',
               statusCode: 422,
             );
           }
 
-          final temporaryKey = upload['temporary_storage_key'] as String;
-
-          await promoteObject(temporaryKey);
-
+          // IMPORTANT:
+          // Do not move or rename the physical source file here.
+          // The worker will read temporary_storage_key and produce
+          // the canonical output at permanentStorageKey.
           final insertedAsset = await session.execute(
             Sql.named('''
-          INSERT INTO public.media_assets (
-            uploaded_by_user_id,
-            media_type,
-            processing_status,
-            storage_key,
-            mime_type,
-            size_bytes,
-            checksum_sha256,
-            storage_provider,
-            original_size_bytes,
-            original_checksum_sha256,
-            visibility
-          )
-          VALUES (
-            @userId,
-            @mediaType,
-            'pending',
-            @storageKey,
-            @mimeType,
-            @sizeBytes,
-            @checksum,
-            'local',
-            @sizeBytes,
-            @checksum,
-            'private'
-          )
-          RETURNING
-            id,
-            media_type,
-            mime_type,
-            size_bytes,
-            processing_status,
-            storage_key,
-            created_at
-        '''),
+              INSERT INTO public.media_assets (
+                uploaded_by_user_id,
+                media_type,
+                processing_status,
+                storage_key,
+                mime_type,
+                size_bytes,
+                checksum_sha256,
+                storage_provider,
+                original_size_bytes,
+                original_checksum_sha256,
+                visibility
+              )
+              VALUES (
+                @userId,
+                @mediaType,
+                'pending',
+                @storageKey,
+                @mimeType,
+                @sizeBytes,
+                @checksum,
+                'local',
+                @sizeBytes,
+                @checksum,
+                'private'
+              )
+              RETURNING
+                id,
+                media_type,
+                mime_type,
+                size_bytes,
+                processing_status,
+                storage_key,
+                created_at
+            '''),
             parameters: {
               'userId': userId,
               'mediaType': upload['media_type'],
@@ -460,23 +488,25 @@ class MediaUploadRepository {
 
           await session.execute(
             Sql.named('''
-          INSERT INTO public.media_processing_jobs (
-            media_asset_id
-          )
-          VALUES (@assetId)
-        '''),
-            parameters: {'assetId': assetId},
+              INSERT INTO public.media_processing_jobs (
+                media_asset_id
+              )
+              VALUES (@assetId)
+            '''),
+            parameters: {
+              'assetId': assetId,
+            },
           );
 
           await session.execute(
             Sql.named('''
-          UPDATE public.media_upload_sessions
-          SET
-            status = 'completed',
-            completed_media_asset_id = @assetId,
-            updated_at = CURRENT_TIMESTAMP
-          WHERE session_key = @sessionKey
-        '''),
+              UPDATE public.media_upload_sessions
+              SET
+                status = 'completed',
+                completed_media_asset_id = @assetId,
+                updated_at = CURRENT_TIMESTAMP
+              WHERE session_key = @sessionKey
+            '''),
             parameters: {
               'assetId': assetId,
               'sessionKey': sessionKey,
@@ -495,6 +525,7 @@ class MediaUploadRepository {
               statusCode: 410,
             );
           }
+
           return result;
         });
   }
