@@ -22,7 +22,7 @@ class MediaDeliveryHandler {
     required Request request,
     required String assetId,
   }) async {
-    final method = request.method;
+    final method = request.method.value;
 
     if (method != 'GET' && method != 'HEAD') {
       return Response.json(
