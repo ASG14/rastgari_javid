@@ -1,3 +1,4 @@
+
 // File-level exception:
 // Asynchronous filesystem operations are intentional.
 // ignore_for_file: avoid_slow_async_io
@@ -10,15 +11,24 @@ import 'package:backend/src/features/media/domain/media_storage.dart';
 /// Local filesystem implementation of [MediaStorage].
 ///
 /// Configure the storage root using RJ_MEDIA_STORAGE_PATH.
-/// Defaults to var/media relative to the backend working directory.
+/// Windows default: D:\Projects\Apps\RastgariJavidData\media-store
+/// Other platforms default: var/media relative to the backend working directory.
 class LocalMediaStorage implements MediaStorage {
   /// Creates a local media storage provider.
   LocalMediaStorage({String? rootPath})
     : _root = Directory(
         rootPath ??
             Platform.environment['RJ_MEDIA_STORAGE_PATH'] ??
-            'var/media',
+            _defaultRootPath,
       ).absolute;
+
+  static String get _defaultRootPath {
+    if (Platform.isWindows) {
+      return r'D:\Projects\Apps\RastgariJavidData\media-store';
+    }
+
+    return 'var/media';
+  }
 
   final Directory _root;
 

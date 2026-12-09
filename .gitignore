@@ -24,6 +24,7 @@ android/.kotlin/
 # Widget Preview related
 .widget_preview/
 
-# IDE configuration
-.idea/
-*.iml
+# Runtime data and user-uploaded media
+/backend/var/media/
+/backend/var/
+/RastgariJavidData/
