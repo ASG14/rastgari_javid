@@ -28,9 +28,6 @@ class PostsRepository {
   }
 
   /// دریافت یک صفحه از پست‌های حساب کاربری فعلی.
-  ///
-  /// این Endpoint تمام پست‌های منتشرشده کاربر را،
-  /// مستقل از سطح نمایش آن‌ها، دریافت می‌کند.
   Future<PostFeedPage> getOwnPosts({
     required String token,
     int limit = 20,
@@ -55,9 +52,6 @@ class PostsRepository {
   }
 
   /// دریافت نوشته‌های قابل مشاهده یک کاربر مشخص.
-  ///
-  /// دسترسی به نوشته‌ها در Backend و بر اساس حریم خصوصی
-  /// حساب، سطح نمایش نوشته و رابطه دنبال‌کردن بررسی می‌شود.
   Future<PostFeedPage> getUserPosts({
     required int userId,
     required String token,
@@ -162,8 +156,6 @@ class PostsRepository {
   }
 
   /// دریافت یک پست با شناسه.
-  ///
-  /// Backend بر اساس حساب کاربری و سطح دسترسی تصمیم می‌گیرد که پست قابل مشاهده است یا خیر.
   Future<Post> getPostById({required int postId, String? token}) async {
     if (postId < 1) {
       throw const ApiException('شناسه پست معتبر نیست.');
@@ -180,10 +172,11 @@ class PostsRepository {
     return Post.fromJson(Map<String, dynamic>.from(data));
   }
 
-  /// انتشار یک پست عمومی.
+  /// انتشار یک پست عمومی همراه با رسانه‌های اختیاری.
   Future<Post> createPublicPost({
     required String content,
     required String token,
+    List<Map<String, dynamic>> media = const [],
   }) async {
     final normalizedContent = content.trim();
 
@@ -197,10 +190,21 @@ class PostsRepository {
       );
     }
 
+    if (token.isEmpty) {
+      throw const ApiException(
+        'برای انتشار پست ابتدا وارد حساب کاربری شوید.',
+        statusCode: 401,
+      );
+    }
+
+    if (media.length > 10) {
+      throw const ApiException('هر پست حداکثر می‌تواند ۱۰ رسانه داشته باشد.');
+    }
+
     final response = await _apiClient.post(
       '/posts',
       token: token,
-      body: {'content': normalizedContent},
+      body: {'content': normalizedContent, 'media': media},
     );
 
     final data = response['data'];

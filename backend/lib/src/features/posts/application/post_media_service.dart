@@ -5,6 +5,7 @@ export 'package:backend/src/features/posts/data/post_media_repository.dart'
 
 /// Application service for post media attachments.
 class PostMediaService {
+  /// Creates a post media service.
   PostMediaService(this._repository);
 
   final PostMediaRepository _repository;
