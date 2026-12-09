@@ -1,4 +1,3 @@
-
 import 'dart:developer' as developer;
 
 import 'package:backend/src/core/auth/bearer_auth.dart';
@@ -79,8 +78,7 @@ Future<Response> onRequest(
       cursor: queryParameters['cursor'],
     );
 
-    final posts = (page['data'] as List<dynamic>)
-        .cast<Map<String, dynamic>>();
+    final posts = (page['data'] as List<dynamic>).cast<Map<String, dynamic>>();
 
     page['data'] = await _postMediaService.attachToPosts(posts);
 

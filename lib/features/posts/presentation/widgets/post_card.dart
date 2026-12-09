@@ -1,18 +1,17 @@
 import 'package:flutter/material.dart';
-
-import '../../../../core/design/design.dart';
-
 import 'package:flutter/services.dart';
 
+import '../../../../core/design/design.dart';
+import '../../../../core/network/access_token.dart';
+import '../../../../core/ui/app_date_format.dart';
+import '../../../../core/ui/app_snackbar.dart';
+import '../../../../core/ui/readable_error.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../comments/data/comments_repository.dart';
 import '../../../comments/presentation/screens/post_comments_screen.dart';
 import '../../data/posts_repository.dart';
 import '../../models/post.dart';
-import '../../../../core/network/access_token.dart';
-import '../../../../core/ui/app_date_format.dart';
-import '../../../../core/ui/app_snackbar.dart';
-import '../../../../core/ui/readable_error.dart';
+import 'post_media_carousel.dart';
 
 class PostCard extends StatefulWidget {
   const PostCard({
@@ -271,6 +270,10 @@ class _PostCardState extends State<PostCard> {
     final likeCount = _post.likeCount;
     final commentCount = _post.commentCount;
 
+    final hasMedia =
+        _post.media.isNotEmpty ||
+        (_post.mediaUrl != null && _post.mediaUrl!.trim().isNotEmpty);
+
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.s5),
       decoration: BoxDecoration(
@@ -310,10 +313,20 @@ class _PostCardState extends State<PostCard> {
               ],
             ),
           ),
+
+          // اسلایدر فقط در صورت وجود رسانه ساخته می‌شود.
+          // پست بدون رسانه هیچ فضای خالی یا ارتفاع رزروشده‌ای ندارد.
+          if (hasMedia)
+            PostMediaCarousel(
+              media: _post.media,
+              legacyMediaUrl: _post.mediaUrl,
+              authRepository: widget.authRepository,
+            ),
+
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.s6,
-              0,
+              AppSpacing.s5,
               AppSpacing.s6,
               AppSpacing.s5,
             ),
@@ -327,8 +340,6 @@ class _PostCardState extends State<PostCard> {
               ),
             ),
           ),
-          if (_post.mediaUrl != null && _post.mediaUrl!.isNotEmpty)
-            _PostMedia(url: _post.mediaUrl!),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.s5,
@@ -451,39 +462,6 @@ class _AuthorAvatar extends StatelessWidget {
                 ),
               )
             : null,
-      ),
-    );
-  }
-}
-
-class _PostMedia extends StatelessWidget {
-  const _PostMedia({required this.url});
-
-  final String url;
-
-  @override
-  Widget build(BuildContext context) {
-    return AspectRatio(
-      aspectRatio: 4 / 3,
-      child: Image.network(
-        url,
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) {
-          return Container(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            alignment: Alignment.center,
-            child: const Icon(Icons.broken_image_outlined, size: 42),
-          );
-        },
-        loadingBuilder: (context, child, loadingProgress) {
-          if (loadingProgress == null) return child;
-
-          return Container(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            alignment: Alignment.center,
-            child: const CircularProgressIndicator(),
-          );
-        },
       ),
     );
   }

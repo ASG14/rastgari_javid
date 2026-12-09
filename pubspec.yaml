@@ -12,6 +12,8 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   http: ^1.6.0
   shamsi_date: ^1.1.1
+  file_picker: ^13.6.0
+  video_player: ^2.14.1
 
 dev_dependencies:
   flutter_test:
