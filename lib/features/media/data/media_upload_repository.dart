@@ -27,8 +27,6 @@ class MediaUploadRepository {
       throw const MediaUploadException('نشست کاربری معتبر نیست.');
     }
 
-    // file_picker 12 و 13:
-    // readStream حذف شده و باید از readAsByteStream استفاده شود.
     final Stream<Uint8List> stream;
 
     try {
@@ -39,8 +37,6 @@ class MediaUploadRepository {
       );
     }
 
-    // در نسخه 13، size حذف شده است.
-    // lengthSync در صورت نبود مقدار، از length استفاده می‌کند.
     final fileSize = file.lengthSync() ?? await file.length();
 
     if (fileSize == null || fileSize <= 0) {
@@ -122,7 +118,7 @@ class MediaUploadRepository {
     required int fileSize,
   }) async {
     final response = await _client.post(
-      _uri('/media/uploads'),
+      _uri('/media/uploads/create'),
       headers: _jsonHeaders(token),
       body: jsonEncode({
         'media_type': mediaType,

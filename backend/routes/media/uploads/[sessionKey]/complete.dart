@@ -53,7 +53,7 @@ Future<Response> onRequest(
       statusCode: 200,
       body: {
         'message': 'فایل با موفقیت ثبت شد.',
-        'data': asset,
+        'data': _toJsonSafe(asset),
       },
     );
   } on MediaUploadException catch (error) {
@@ -74,4 +74,30 @@ Future<Response> onRequest(
       body: {'error': 'نهایی‌سازی فایل با خطا مواجه شد.'},
     );
   }
+}
+
+/// Converts values returned by PostgreSQL into JSON-compatible values.
+dynamic _toJsonSafe(dynamic value) {
+  if (value == null || value is String || value is num || value is bool) {
+    return value;
+  }
+
+  if (value is DateTime) {
+    return value.toUtc().toIso8601String();
+  }
+
+  if (value is Map) {
+    return value.map(
+      (key, item) => MapEntry(
+        key.toString(),
+        _toJsonSafe(item),
+      ),
+    );
+  }
+
+  if (value is Iterable) {
+    return value.map(_toJsonSafe).toList();
+  }
+
+  return value.toString();
 }
