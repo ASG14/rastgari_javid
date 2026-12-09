@@ -1,4 +1,3 @@
-
 // File-level exception:
 // Asynchronous filesystem operations are intentional.
 // ignore_for_file: avoid_slow_async_io
