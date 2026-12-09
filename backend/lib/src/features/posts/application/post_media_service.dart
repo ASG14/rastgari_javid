@@ -1,5 +1,7 @@
-
 import 'package:backend/src/features/posts/data/post_media_repository.dart';
+
+export 'package:backend/src/features/posts/data/post_media_repository.dart'
+    show PostMediaException;
 
 /// Application service for post media attachments.
 class PostMediaService {
@@ -55,8 +57,8 @@ class PostMediaService {
         final assetId = rawId is int
             ? rawId
             : rawId is String
-                ? int.tryParse(rawId)
-                : null;
+            ? int.tryParse(rawId)
+            : null;
 
         if (assetId == null || assetId < 1) {
           throw const PostMediaException(
@@ -120,8 +122,8 @@ class PostMediaService {
       final id = rawId is int
           ? rawId
           : rawId is num
-              ? rawId.toInt()
-              : null;
+          ? rawId.toInt()
+          : null;
 
       if (id != null && id > 0) {
         postIds.add(id);

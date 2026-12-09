@@ -1,13 +1,14 @@
-
 import 'dart:developer' as developer;
 
 import 'package:backend/src/core/auth/bearer_auth.dart';
 import 'package:backend/src/core/di/app_services.dart';
 import 'package:backend/src/features/auth/application/auth_service.dart';
+import 'package:backend/src/features/posts/application/post_media_service.dart';
 import 'package:backend/src/features/posts/application/post_service.dart';
 import 'package:dart_frog/dart_frog.dart';
 
 final postService = appServices.postService;
+final postMediaService = appServices.postMediaService;
 
 Future<Response> onRequest(RequestContext context) async {
   final method = context.request.method.value;
@@ -71,7 +72,15 @@ Future<Response> _getPosts(RequestContext context) async {
       followingOnly: followingOnly,
     );
 
-    return Response.json(body: page);
+    final posts = (page['data'] as List).cast<Map<String, dynamic>>();
+    final enrichedPosts = await postMediaService.attachToPosts(posts);
+
+    return Response.json(
+      body: {
+        ...page,
+        'data': enrichedPosts,
+      },
+    );
   } on AuthException catch (error) {
     return Response.json(
       statusCode: error.statusCode,
@@ -82,7 +91,7 @@ Future<Response> _getPosts(RequestContext context) async {
       statusCode: 400,
       body: {'error': error.message},
     );
-  } catch (error, stackTrace) {
+  } on Object catch (error, stackTrace) {
     developer.log(
       'Failed to fetch posts',
       error: error,
@@ -110,7 +119,7 @@ Future<Response> _createPost(RequestContext context) async {
       statusCode: error.statusCode,
       body: {'error': error.message},
     );
-  } catch (error, stackTrace) {
+  } on Object catch (error, stackTrace) {
     developer.log(
       'Post author authentication failed',
       error: error,
@@ -128,10 +137,22 @@ Future<Response> _createPost(RequestContext context) async {
 
   try {
     decoded = await context.request.json();
-  } catch (_) {
+  } on FormatException {
     return Response.json(
       statusCode: 400,
       body: {'error': 'بدنه درخواست باید JSON معتبر باشد.'},
+    );
+  } on Object catch (error, stackTrace) {
+    developer.log(
+      'Failed to decode post request',
+      error: error,
+      stackTrace: stackTrace,
+      name: 'posts.create',
+    );
+
+    return Response.json(
+      statusCode: 400,
+      body: {'error': 'خواندن بدنه درخواست با خطا مواجه شد.'},
     );
   }
 
@@ -151,10 +172,20 @@ Future<Response> _createPost(RequestContext context) async {
     );
   }
 
+  final rawMedia = decoded['media'];
+
+  if (rawMedia != null && rawMedia is! List) {
+    return Response.json(
+      statusCode: 400,
+      body: {'error': 'ساختار فهرست رسانه‌ها معتبر نیست.'},
+    );
+  }
+
   try {
-    final newPost = await postService.createPublicPost(
+    final newPost = await postMediaService.createPublicPost(
       userId: userId,
       content: content,
+      media: rawMedia as List<dynamic>?,
     );
 
     return Response.json(
@@ -164,12 +195,12 @@ Future<Response> _createPost(RequestContext context) async {
         'data': newPost,
       },
     );
-  } on PostException catch (error) {
+  } on PostMediaException catch (error) {
     return Response.json(
-      statusCode: 400,
+      statusCode: error.statusCode,
       body: {'error': error.message},
     );
-  } catch (error, stackTrace) {
+  } on Object catch (error, stackTrace) {
     developer.log(
       'Failed to create post',
       error: error,
