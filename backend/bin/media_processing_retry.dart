@@ -1,41 +1,40 @@
 import 'dart:io';
 
+import 'package:backend/src/core/database/database_pool.dart';
 import 'package:backend/src/features/media/application/media_processing_retry_service.dart';
 import 'package:backend/src/features/media/data/media_processing_retry_repository.dart';
 import 'package:backend/src/features/media/infrastructure/local_media_storage.dart';
 
 Future<void> main(List<String> arguments) async {
-  if (arguments.length != 1) {
-    stderr.writeln(
-      'Usage: dart run bin/media_processing_retry.dart <jobId>',
-    );
-    exitCode = 64;
-    return;
-  }
-
-  final jobId = int.tryParse(arguments.single);
-
-  if (jobId == null || jobId < 1) {
-    stderr.writeln('Invalid job ID. It must be a positive integer.');
-    exitCode = 64;
-    return;
-  }
-
-  final service = MediaProcessingRetryService(
-    repository: const MediaProcessingRetryRepository(),
-    storage: LocalMediaStorage(),
-  );
-
   try {
+    if (arguments.length != 1) {
+      stderr.writeln(
+        'Usage: dart run bin/media_processing_retry.dart <jobId>',
+      );
+      exitCode = 64;
+      return;
+    }
+
+    final jobId = int.tryParse(arguments.single);
+
+    if (jobId == null || jobId < 1) {
+      stderr.writeln('Invalid job ID. It must be a positive integer.');
+      exitCode = 64;
+      return;
+    }
+
+    final service = MediaProcessingRetryService(
+      repository: const MediaProcessingRetryRepository(),
+      storage: LocalMediaStorage(),
+    );
+
     stdout.writeln('Checking failed media job $jobId...');
 
     final result = await service.retry(jobId: jobId);
 
     switch (result) {
       case MediaProcessingRetryResult.requeued:
-        stdout.writeln(
-          'Job $jobId was successfully requeued.',
-        );
+        stdout.writeln('Job $jobId was successfully requeued.');
 
       case MediaProcessingRetryResult.notEligible:
         stderr.writeln(
@@ -78,5 +77,7 @@ Future<void> main(List<String> arguments) async {
       ..writeln(stackTrace);
 
     exitCode = 1;
+  } finally {
+    await database.close();
   }
 }
