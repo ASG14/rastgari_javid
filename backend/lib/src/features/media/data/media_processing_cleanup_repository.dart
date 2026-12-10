@@ -1,3 +1,4 @@
+
 import 'package:backend/src/core/database/database_pool.dart';
 import 'package:postgres/postgres.dart';
 
@@ -135,6 +136,7 @@ class MediaProcessingCleanupRepository {
         WHERE id = @jobId
           AND status = 'failed'
           AND cleanup_locked_by = @workerId
+          AND cleanup_locked_until > CURRENT_TIMESTAMP
           AND cleanup_completed_at IS NULL
         RETURNING id
       '''),

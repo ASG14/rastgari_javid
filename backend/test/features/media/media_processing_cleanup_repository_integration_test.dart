@@ -64,10 +64,8 @@ void main() {
       expect(claimed, isNotNull);
       expect(_intValue(claimed!['job_id']), fixture.jobId);
       expect(_intValue(claimed['media_asset_id']), fixture.assetId);
-      expect(
-        claimed['storage_key'],
-        fixture.storageKey,
-      );
+      expect(claimed['storage_key'], fixture.storageKey);
+
       final job = await _readJob(fixture.jobId);
 
       expect(
@@ -191,13 +189,13 @@ void main() {
       );
 
       expect(claimed, isNotNull);
+
       final job = await _readJob(fixture.jobId);
 
       expect(
         job['cleanup_locked_by'],
         'replacement-cleanup-worker',
       );
-      expect(claimed, isNotNull);
       expect(_intValue(claimed!['cleanup_attempts']), 2);
     });
 
@@ -225,6 +223,39 @@ void main() {
 
       final job = await _readJob(fixture.jobId);
 
+      expect(job['cleanup_completed_at'], isNull);
+    });
+
+    test('does not record cleanup failure after its lease expires', () async {
+      await repository.claimNextFailedJob(
+        workerId: 'expired-cleanup-worker',
+      );
+
+      await database.execute(
+        Sql.named('''
+          UPDATE public.media_processing_jobs
+          SET cleanup_locked_until =
+            CURRENT_TIMESTAMP - INTERVAL '1 second'
+          WHERE id = @jobId
+        '''),
+        parameters: {'jobId': fixture.jobId},
+      );
+
+      final result = await repository.failCleanup(
+        jobId: fixture.jobId,
+        workerId: 'expired-cleanup-worker',
+        error: 'Late cleanup failure',
+      );
+
+      expect(result, isFalse);
+
+      final job = await _readJob(fixture.jobId);
+
+      expect(
+        job['cleanup_locked_by'],
+        'expired-cleanup-worker',
+      );
+      expect(job['cleanup_last_error'], isNull);
       expect(job['cleanup_completed_at'], isNull);
     });
   });
