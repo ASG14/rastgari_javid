@@ -92,6 +92,7 @@ class MediaProcessingHealthRepository {
               'uploaded',
               'expired'
             )
+              AND expires_at <= CURRENT_TIMESTAMP
               AND cleanup_completed_at IS NULL
           ) AS upload_cleanup_pending,
 
@@ -104,8 +105,8 @@ class MediaProcessingHealthRepository {
               'uploaded',
               'expired'
             )
-              AND cleanup_completed_at IS NULL
               AND expires_at <= CURRENT_TIMESTAMP
+              AND cleanup_completed_at IS NULL
               AND cleanup_available_at <= CURRENT_TIMESTAMP
               AND (
                 cleanup_locked_until IS NULL
@@ -122,6 +123,7 @@ class MediaProcessingHealthRepository {
               'uploaded',
               'expired'
             )
+              AND expires_at <= CURRENT_TIMESTAMP
               AND cleanup_completed_at IS NULL
               AND cleanup_locked_until > CURRENT_TIMESTAMP
           ) AS upload_cleanup_leased

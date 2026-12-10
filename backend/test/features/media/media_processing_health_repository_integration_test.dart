@@ -77,6 +77,16 @@ void main() {
         snapshot['upload_cleanup_due'],
         lessThanOrEqualTo(snapshot['upload_cleanup_pending']!),
       );
+
+      expect(
+        snapshot['processing_cleanup_leased'],
+        lessThanOrEqualTo(snapshot['processing_cleanup_pending']!),
+      );
+
+      expect(
+        snapshot['upload_cleanup_leased'],
+        lessThanOrEqualTo(snapshot['upload_cleanup_pending']!),
+      );
     });
   });
 }
