@@ -169,10 +169,14 @@ void main() {
     });
 
     test('reclaims an expired cleanup lease', () async {
-      await repository.claimNextFailedJob(
+      final firstClaim = await repository.claimNextFailedJob(
         workerId: 'old-cleanup-worker',
         leaseDuration: const Duration(minutes: 1),
       );
+
+      expect(firstClaim, isNotNull);
+      expect(_intValue(firstClaim!['job_id']), fixture.jobId);
+      expect(_intValue(firstClaim['cleanup_attempts']), 1);
 
       await database.execute(
         Sql.named('''
