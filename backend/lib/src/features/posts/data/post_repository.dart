@@ -1,3 +1,4 @@
+
 import 'package:backend/src/core/database/database_pool.dart';
 import 'package:backend/src/core/database/post_visibility_sql.dart';
 import 'package:backend/src/core/database/sql_rules.dart';
@@ -23,7 +24,7 @@ class PostRepository {
           u.id AS author_id,
           u.username,
           u.display_name,
-          u.avatar_storage_key,
+          u.avatar_media_asset_id,
           COALESCE(s.likes_count, 0) AS likes_count,
           COALESCE(s.comments_count, 0) AS comments_count,
           COALESCE(s.reposts_count, 0) AS reposts_count,
@@ -41,9 +42,7 @@ class PostRepository {
         LEFT JOIN public.post_stats AS s ON s.post_id = p.id
         WHERE p.id = @postId
           AND ${PostVisibilitySql.publishedPostOfActiveAuthor(post: 'p', author: 'u')}
-
           AND ${PostVisibilitySql.visibleToViewer(post: 'p', author: 'u', viewer: '@currentUserId')}
-
           AND (
             CAST(@currentUserId AS BIGINT) IS NULL
             OR NOT EXISTS (
@@ -99,7 +98,7 @@ class PostRepository {
           u.id AS author_id,
           u.username,
           u.display_name,
-          u.avatar_storage_key,
+          u.avatar_media_asset_id,
           COALESCE(s.likes_count, 0) AS likes_count,
           COALESCE(s.comments_count, 0) AS comments_count,
           COALESCE(s.reposts_count, 0) AS reposts_count,
@@ -120,9 +119,7 @@ class PostRepository {
           AND ${SqlRules.notDeleted('p')}
           AND ${SqlRules.notDeleted('u')}
           AND u.status = 'active'
-
           AND ${PostVisibilitySql.visibleToViewer(post: 'p', author: 'u', viewer: '@currentUserId')}
-
           AND (
             @followingOnly = FALSE
             OR p.user_id = CAST(@currentUserId AS BIGINT)
@@ -133,7 +130,6 @@ class PostRepository {
                 AND uf.following_user_id = u.id
             )
           )
-
           AND (
             CAST(@currentUserId AS BIGINT) IS NULL
             OR NOT EXISTS (
@@ -149,10 +145,8 @@ class PostRepository {
               )
             )
           )
-
           AND (
             CAST(@cursorPostId AS BIGINT) IS NULL
-
             OR (
               @cursorPublishedAtIsNull = FALSE
               AND (
@@ -164,14 +158,12 @@ class PostRepository {
                 )
               )
             )
-
             OR (
               @cursorPublishedAtIsNull = TRUE
               AND p.published_at IS NULL
               AND p.id < CAST(@cursorPostId AS BIGINT)
             )
           )
-
         ORDER BY p.published_at DESC NULLS LAST, p.id DESC
         LIMIT @fetchLimit
       '''),
@@ -212,7 +204,7 @@ class PostRepository {
           u.id AS author_id,
           u.username,
           u.display_name,
-          u.avatar_storage_key,
+          u.avatar_media_asset_id,
           COALESCE(s.likes_count, 0) AS likes_count,
           COALESCE(s.comments_count, 0) AS comments_count,
           COALESCE(s.reposts_count, 0) AS reposts_count,
@@ -228,10 +220,8 @@ class PostRepository {
         WHERE
           p.user_id = @userId
           AND ${PostVisibilitySql.publishedPostOfActiveAuthor(post: 'p', author: 'u')}
-
           AND (
             CAST(@cursorPostId AS BIGINT) IS NULL
-
             OR (
               @cursorPublishedAtIsNull = FALSE
               AND (
@@ -243,14 +233,12 @@ class PostRepository {
                 )
               )
             )
-
             OR (
               @cursorPublishedAtIsNull = TRUE
               AND p.published_at IS NULL
               AND p.id < CAST(@cursorPostId AS BIGINT)
             )
           )
-
         ORDER BY p.published_at DESC NULLS LAST, p.id DESC
         LIMIT @fetchLimit
       '''),
@@ -295,7 +283,7 @@ class PostRepository {
           u.id AS author_id,
           u.username,
           u.display_name,
-          u.avatar_storage_key,
+          u.avatar_media_asset_id,
           COALESCE(s.likes_count, 0) AS likes_count,
           COALESCE(s.comments_count, 0) AS comments_count,
           COALESCE(s.reposts_count, 0) AS reposts_count,
@@ -311,9 +299,7 @@ class PostRepository {
         WHERE
           p.user_id = @targetUserId
           AND ${PostVisibilitySql.publishedPostOfActiveAuthor(post: 'p', author: 'u')}
-
           AND ${PostVisibilitySql.visibleToViewer(post: 'p', author: 'u', viewer: '@currentUserId')}
-
           AND NOT EXISTS (
             SELECT 1
             FROM public.user_blocks AS b
@@ -326,10 +312,8 @@ class PostRepository {
               AND b.blocked_user_id = @currentUserId
             )
           )
-
           AND (
             CAST(@cursorPostId AS BIGINT) IS NULL
-
             OR (
               @cursorPublishedAtIsNull = FALSE
               AND (
@@ -341,14 +325,12 @@ class PostRepository {
                 )
               )
             )
-
             OR (
               @cursorPublishedAtIsNull = TRUE
               AND p.published_at IS NULL
               AND p.id < CAST(@cursorPostId AS BIGINT)
             )
           )
-
         ORDER BY p.published_at DESC NULLS LAST, p.id DESC
         LIMIT @fetchLimit
       '''),
@@ -415,7 +397,7 @@ class PostRepository {
           u.id AS author_id,
           u.username,
           u.display_name,
-          u.avatar_storage_key,
+          u.avatar_media_asset_id,
           COALESCE(s.likes_count, 0) AS likes_count,
           COALESCE(s.comments_count, 0) AS comments_count,
           COALESCE(s.reposts_count, 0) AS reposts_count,
@@ -474,7 +456,7 @@ class PostRepository {
           u.id AS author_id,
           u.username,
           u.display_name,
-          u.avatar_storage_key,
+          u.avatar_media_asset_id,
           COALESCE(s.likes_count, 0) AS likes_count,
           COALESCE(s.comments_count, 0) AS comments_count,
           COALESCE(s.reposts_count, 0) AS reposts_count,
@@ -546,10 +528,8 @@ class PostRepository {
           JOIN public.users AS u ON u.id = p.user_id
           WHERE p.id = @postId
             AND ${PostVisibilitySql.publishedPostOfActiveAuthor(post: 'p', author: 'u')}
-
             AND (
               p.user_id = @userId
-
               OR (
                 p.visibility = 'public'
                 AND (
@@ -562,7 +542,6 @@ class PostRepository {
                   )
                 )
               )
-
               OR (
                 p.visibility = 'followers'
                 AND EXISTS (
@@ -573,7 +552,6 @@ class PostRepository {
                 )
               )
             )
-
             AND NOT EXISTS (
               SELECT 1
               FROM public.user_blocks AS b
@@ -586,7 +564,6 @@ class PostRepository {
                 AND b.blocked_user_id = @userId
               )
             )
-
           LIMIT 1
         '''),
         parameters: {
@@ -737,7 +714,7 @@ class PostRepository {
         'id': data['author_id'],
         'username': data['username'],
         'display_name': data['display_name'],
-        'avatar_storage_key': data['avatar_storage_key'],
+        'avatar_media_asset_id': data['avatar_media_asset_id'],
       },
       'likes_count': data['likes_count'],
       'comments_count': data['comments_count'],

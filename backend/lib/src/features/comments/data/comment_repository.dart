@@ -1,3 +1,4 @@
+
 import 'package:backend/src/core/database/database_pool.dart';
 import 'package:backend/src/core/database/sql_rules.dart';
 import 'package:postgres/postgres.dart';
@@ -126,7 +127,7 @@ class CommentRepository {
           c.deleted_at,
           u.username,
           u.display_name,
-          u.avatar_storage_key
+          u.avatar_media_asset_id
         FROM public.comments AS c
         JOIN public.users AS u ON u.id = c.user_id
         WHERE c.post_id = @postId
@@ -206,7 +207,7 @@ class CommentRepository {
           'id': data['user_id'],
           'username': data['username'],
           'display_name': data['display_name'],
-          'avatar_storage_key': data['avatar_storage_key'],
+          'avatar_media_asset_id': data['avatar_media_asset_id'],
         },
       };
     }).toList();
@@ -373,7 +374,7 @@ class CommentRepository {
 
       final authorResult = await session.execute(
         Sql.named('''
-          SELECT username, display_name, avatar_storage_key
+          SELECT username, display_name, avatar_media_asset_id
           FROM public.users
           WHERE id = @userId
         '''),
@@ -437,7 +438,7 @@ class CommentRepository {
           'id': row['user_id'],
           'username': author['username'],
           'display_name': author['display_name'],
-          'avatar_storage_key': author['avatar_storage_key'],
+          'avatar_media_asset_id': author['avatar_media_asset_id'],
         },
       };
     });
@@ -488,7 +489,7 @@ class CommentRepository {
           c.updated_at,
           u.username,
           u.display_name,
-          u.avatar_storage_key
+          u.avatar_media_asset_id
         FROM updated_comment AS c
         JOIN public.users AS u ON u.id = c.user_id
         WHERE u.status = 'active'
@@ -520,7 +521,7 @@ class CommentRepository {
         'id': row['user_id'],
         'username': row['username'],
         'display_name': row['display_name'],
-        'avatar_storage_key': row['avatar_storage_key'],
+        'avatar_media_asset_id': row['avatar_media_asset_id'],
       },
     };
   }

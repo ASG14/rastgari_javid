@@ -9,6 +9,7 @@ import '../../../../core/ui/readable_error.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../comments/data/comments_repository.dart';
 import '../../../comments/presentation/screens/post_comments_screen.dart';
+import '../../../media/presentation/widgets/user_avatar.dart';
 import '../../data/posts_repository.dart';
 import '../../models/post.dart';
 import 'post_media_carousel.dart';
@@ -211,9 +212,14 @@ class _PostCardState extends State<PostCard> {
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.s1),
           child: Row(
             children: [
-              _AuthorAvatar(
+              UserAvatar(
+                mediaAssetId: author.avatarMediaAssetId,
                 displayName: author.displayName,
-                avatarUrl: author.avatarUrl,
+                radius: 22,
+                border: Border.all(
+                  color: colors.primary.withValues(alpha: 0.25),
+                  width: 1.5,
+                ),
               ),
               const SizedBox(width: AppSpacing.s4),
               Expanded(
@@ -424,44 +430,6 @@ class _PostCardState extends State<PostCard> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _AuthorAvatar extends StatelessWidget {
-  const _AuthorAvatar({required this.displayName, this.avatarUrl});
-
-  final String displayName;
-  final String? avatarUrl;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final hasAvatar = avatarUrl != null && avatarUrl!.isNotEmpty;
-
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.s1),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: colors.primary.withValues(alpha: 0.25),
-          width: 1.5,
-        ),
-      ),
-      child: CircleAvatar(
-        radius: 22,
-        backgroundColor: colors.primaryContainer,
-        backgroundImage: hasAvatar ? NetworkImage(avatarUrl!) : null,
-        child: !hasAvatar
-            ? Text(
-                displayName.isNotEmpty ? displayName[0] : '؟',
-                style: AppTypography.t8.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: colors.onPrimaryContainer,
-                ),
-              )
-            : null,
       ),
     );
   }

@@ -1,3 +1,4 @@
+
 import 'package:backend/src/core/database/database_pool.dart';
 import 'package:postgres/postgres.dart';
 
@@ -30,7 +31,8 @@ class NotificationRepository {
           ) AS content_preview,
           actor.id AS actor_id,
           actor.username AS actor_username,
-          actor.display_name AS actor_display_name
+          actor.display_name AS actor_display_name,
+          actor.avatar_media_asset_id AS actor_avatar_media_asset_id
         FROM public.notifications AS n
         LEFT JOIN public.users AS actor
           ON actor.id = n.actor_user_id
@@ -72,6 +74,7 @@ class NotificationRepository {
                 'id': data['actor_id'],
                 'username': data['actor_username'],
                 'display_name': data['actor_display_name'],
+                'avatar_media_asset_id': data['actor_avatar_media_asset_id'],
               },
         'is_read': data['read_at'] != null,
       };
