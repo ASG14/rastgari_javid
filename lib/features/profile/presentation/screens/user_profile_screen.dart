@@ -595,6 +595,9 @@ class _UserProfileScreenState extends State<UserProfileScreen>
 
   Widget _buildProfileHeader() {
     return ProfileHeader(
+      avatarMediaAssetId: _readCount(_profile?['avatar_media_asset_id']) > 0
+          ? _readCount(_profile?['avatar_media_asset_id'])
+          : null,
       displayName: _profileDisplayName,
       username: _profile?['username']?.toString() ?? '',
       isPrivate: _isPrivate,

@@ -247,6 +247,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     final bio = widget.user.bio?.trim();
 
     return ProfileHeader(
+      avatarMediaAssetId: widget.user.avatarMediaAssetId,
       displayName: widget.user.displayName,
       username: widget.user.username,
       isPrivate: widget.user.isPrivate,

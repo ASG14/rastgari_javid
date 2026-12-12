@@ -107,6 +107,7 @@ class AuthRepository {
     }
 
     final response = await _apiClient.get('/users/me', token: token);
+
     final data = response['data'];
 
     if (data is! Map<String, dynamic>) {
@@ -117,12 +118,20 @@ class AuthRepository {
   }
 
   /// به‌روزرسانی فیلدهای انتخاب‌شده پروفایل در سرور.
+  ///
+  /// اگر updateBio برابر true باشد، مقدار bio حتی در صورت null
+  /// به سرور ارسال می‌شود تا امکان پاک‌کردن بیوگرافی وجود داشته باشد.
+  ///
+  /// اگر updateAvatar برابر true باشد، شناسه تصویر ارسال می‌شود.
+  /// مقدار null برای avatarMediaAssetId به معنی حذف تصویر فعلی است.
   Future<AuthUser> updateProfile({
     String? username,
     String? displayName,
     String? bio,
     bool updateBio = false,
     bool? isPrivate,
+    bool updateAvatar = false,
+    int? avatarMediaAssetId,
   }) async {
     final token = await _tokenStorage.readToken();
 
@@ -138,6 +147,7 @@ class AuthRepository {
       'display_name': ?displayName,
       if (updateBio) 'bio': bio,
       'is_private': ?isPrivate,
+      if (updateAvatar) 'avatar_media_asset_id': avatarMediaAssetId,
     };
 
     if (body.isEmpty) {

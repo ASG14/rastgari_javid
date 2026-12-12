@@ -5,6 +5,7 @@ class AuthUser {
     required this.displayName,
     this.email,
     this.bio,
+    this.avatarMediaAssetId,
     this.avatarStorageKey,
     this.createdAt,
     this.isPrivate = false,
@@ -15,7 +16,15 @@ class AuthUser {
   final String displayName;
   final String? email;
   final String? bio;
+
+  /// شناسه رسانه تصویر پروفایل در زیرساخت Media.
+  final int? avatarMediaAssetId;
+
+  /// فیلد قدیمی برای سازگاری موقت با پاسخ‌های قبلی سرور.
+  ///
+  /// برای ساخت آدرس تصویر از این مقدار استفاده نمی‌شود.
   final String? avatarStorageKey;
+
   final String? createdAt;
   final bool isPrivate;
 
@@ -43,6 +52,7 @@ class AuthUser {
       displayName: displayNameValue,
       email: _optionalString(json['email']),
       bio: _optionalString(json['bio']),
+      avatarMediaAssetId: _optionalInt(json['avatar_media_asset_id']),
       avatarStorageKey: _optionalString(json['avatar_storage_key']),
       createdAt: _optionalString(json['created_at']),
       isPrivate: isPrivateValue as bool? ?? false,
@@ -54,5 +64,19 @@ class AuthUser {
 
     final normalized = value.trim();
     return normalized.isEmpty ? null : normalized;
+  }
+
+  static int? _optionalInt(Object? value) {
+    if (value is num) {
+      final result = value.toInt();
+      return result > 0 ? result : null;
+    }
+
+    if (value is String) {
+      final result = int.tryParse(value);
+      return result != null && result > 0 ? result : null;
+    }
+
+    return null;
   }
 }

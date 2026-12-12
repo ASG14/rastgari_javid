@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/design/design.dart';
+import '../../../media/utils/media_asset_url.dart';
 
 class ProfileHeader extends StatelessWidget {
   const ProfileHeader({
@@ -9,6 +10,7 @@ class ProfileHeader extends StatelessWidget {
     required this.username,
     required this.isPrivate,
     required this.stats,
+    this.avatarMediaAssetId,
     this.bio,
     this.action,
     this.padding = const EdgeInsets.fromLTRB(
@@ -24,10 +26,44 @@ class ProfileHeader extends StatelessWidget {
   final String username;
   final String? bio;
   final bool isPrivate;
+  final int? avatarMediaAssetId;
   final Widget stats;
   final Widget? action;
   final EdgeInsetsGeometry padding;
   final String? emptyBioMessage;
+
+  Widget _buildAvatar(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final imageUrl = MediaAssetUrl.thumbnail(avatarMediaAssetId);
+
+    return CircleAvatar(
+      radius: 39,
+      backgroundColor: colors.primaryContainer,
+      foregroundColor: colors.onPrimaryContainer,
+      child: ClipOval(
+        child: SizedBox(
+          width: 78,
+          height: 78,
+          child: imageUrl == null
+              ? const _AvatarFallback()
+              : Image.network(
+                  imageUrl,
+                  fit: BoxFit.cover,
+                  width: 78,
+                  height: 78,
+                  errorBuilder: (context, error, stackTrace) {
+                    return const _AvatarFallback();
+                  },
+                  loadingBuilder: (context, child, progress) {
+                    if (progress == null) return child;
+
+                    return const _AvatarFallback(showLoading: true);
+                  },
+                ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,12 +82,7 @@ class ProfileHeader extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              CircleAvatar(
-                radius: 39,
-                backgroundColor: colors.primaryContainer,
-                foregroundColor: colors.onPrimaryContainer,
-                child: const Icon(Icons.person_rounded, size: 42),
-              ),
+              _buildAvatar(context),
               const SizedBox(width: AppSpacing.s5),
               Expanded(
                 child: Column(
@@ -80,7 +111,6 @@ class ProfileHeader extends StatelessWidget {
               ),
             ],
           ),
-
           if (hasBio || normalizedEmptyMessage.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.s6),
             Text(
@@ -91,23 +121,49 @@ class ProfileHeader extends StatelessWidget {
               ),
             ),
           ],
-
           const SizedBox(height: AppSpacing.s7),
-
           stats,
-
           if (action != null) ...[
             const SizedBox(height: AppSpacing.s7),
             action!,
           ],
-
           const SizedBox(height: AppSpacing.s6),
-
           Divider(
             height: 1,
             color: colors.outlineVariant.withValues(alpha: 0.7),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AvatarFallback extends StatelessWidget {
+  const _AvatarFallback({this.showLoading = false});
+
+  final bool showLoading;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return ColoredBox(
+      color: colors.primaryContainer,
+      child: Center(
+        child: showLoading
+            ? SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: colors.onPrimaryContainer,
+                ),
+              )
+            : Icon(
+                Icons.person_rounded,
+                size: 42,
+                color: colors.onPrimaryContainer,
+              ),
       ),
     );
   }
