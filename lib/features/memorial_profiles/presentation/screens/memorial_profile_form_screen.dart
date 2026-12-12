@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:shamsi_date/shamsi_date.dart';
@@ -63,6 +65,8 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
   String? _deathDate;
 
   PlatformFile? _selectedPhoto;
+  Uint8List? _selectedPhotoBytes;
+
   int? _photoMediaAssetId;
 
   bool _shouldRemovePhoto = false;
@@ -385,16 +389,13 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
     });
 
     try {
-      final result = await FilePicker.pickFiles(
+      final file = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: _imageExtensions.toList(),
-        withData: true,
-        allowMultiple: false,
       );
 
-      if (!mounted || result == null || result.files.isEmpty) return;
+      if (!mounted || file == null) return;
 
-      final file = result.files.first;
       final extension = file.name.split('.').last.toLowerCase();
 
       if (!_imageExtensions.contains(extension)) {
@@ -402,18 +403,25 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
         return;
       }
 
-      if (file.size <= 0 || file.size > _maxPhotoSize) {
+      final fileSize = file.lengthSync() ?? await file.length();
+
+      if (fileSize == null || fileSize <= 0 || fileSize > _maxPhotoSize) {
         _showMessage('حجم تصویر باید بیشتر از صفر و حداکثر ۲۰ مگابایت باشد.');
         return;
       }
 
-      if (file.bytes == null || file.bytes!.isEmpty) {
+      final imageBytes = await file.readAsBytes();
+
+      if (!mounted) return;
+
+      if (imageBytes.isEmpty) {
         _showMessage('خواندن تصویر انتخاب‌شده امکان‌پذیر نیست.');
         return;
       }
 
       setState(() {
         _selectedPhoto = file;
+        _selectedPhotoBytes = imageBytes;
         _shouldRemovePhoto = false;
       });
     } catch (error) {
@@ -432,6 +440,7 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
 
     setState(() {
       _selectedPhoto = null;
+      _selectedPhotoBytes = null;
       _photoMediaAssetId = null;
       _shouldRemovePhoto = true;
     });
@@ -517,7 +526,8 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
 
       if (_selectedPhoto != null) {
         setState(() {
-          _uploadStatus = 'در حال بارگذاری تصویر...';
+          _uploadStatus = 'در حال بارگذاری و پردازش تصویر...';
+          _uploadProgress = 0;
         });
 
         photoId = await _mediaUploadRepository.uploadFile(
@@ -527,7 +537,9 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
             if (!mounted) return;
 
             setState(() {
-              _uploadProgress = total <= 0 ? 0 : uploaded / total;
+              _uploadProgress = total <= 0
+                  ? 0
+                  : (uploaded / total).clamp(0.0, 1.0);
             });
           },
         );
@@ -700,7 +712,7 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    final selectedBytes = _selectedPhoto?.bytes;
+    final selectedBytes = _selectedPhotoBytes;
 
     final currentPhotoUrl = _selectedPhoto == null && !_shouldRemovePhoto
         ? MediaAssetUrl.thumbnail(_photoMediaAssetId)
@@ -714,6 +726,7 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
         width: 112,
         height: 112,
         fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => _photoPlaceholder(colors),
       );
     } else if (currentPhotoUrl != null) {
       photo = Image.network(
