@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/design/design.dart';
-
-import '../../../auth/data/auth_repository.dart';
 import '../../../../core/network/access_token.dart';
 import '../../../../core/ui/app_snackbar.dart';
+import '../../../auth/data/auth_repository.dart';
+import '../../../media/utils/media_asset_url.dart';
 import '../../data/memorial_profiles_repository.dart';
 import '../../models/memorial_profile.dart';
 import '../../utils/jalali_date.dart';
@@ -262,6 +262,34 @@ class _MemorialProfileDetailScreenState
     AppSnackbar.show(context, message);
   }
 
+  Widget _buildMemorialPhotoFallback(ColorScheme colors) {
+    return ColoredBox(
+      color: colors.primaryContainer,
+      child: Icon(
+        Icons.favorite_rounded,
+        size: 58,
+        color: colors.onPrimaryContainer,
+      ),
+    );
+  }
+
+  Widget _buildMemorialPhoto(MemorialProfile profile) {
+    final colors = Theme.of(context).colorScheme;
+    final imageUrl = MediaAssetUrl.thumbnail(profile.photoMediaAssetId);
+
+    if (imageUrl == null) {
+      return _buildMemorialPhotoFallback(colors);
+    }
+
+    return Image.network(
+      imageUrl,
+      width: 160,
+      height: 160,
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => _buildMemorialPhotoFallback(colors),
+    );
+  }
+
   Widget _buildInformationRow(
     BuildContext context, {
     required IconData icon,
@@ -313,17 +341,12 @@ class _MemorialProfileDetailScreenState
         ),
         children: [
           Center(
-            child: Container(
-              width: 112,
-              height: 112,
-              decoration: BoxDecoration(
-                color: colors.primaryContainer,
-                borderRadius: AppRadius.r7All,
-              ),
-              child: Icon(
-                Icons.favorite_rounded,
-                size: 52,
-                color: colors.onPrimaryContainer,
+            child: ClipRRect(
+              borderRadius: AppRadius.r7All,
+              child: SizedBox(
+                width: 160,
+                height: 160,
+                child: _buildMemorialPhoto(profile),
               ),
             ),
           ),

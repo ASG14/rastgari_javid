@@ -1,4 +1,3 @@
-
 import 'package:backend/src/core/database/database_pool.dart';
 import 'package:backend/src/core/database/post_visibility_sql.dart';
 import 'package:backend/src/core/database/sql_rules.dart';

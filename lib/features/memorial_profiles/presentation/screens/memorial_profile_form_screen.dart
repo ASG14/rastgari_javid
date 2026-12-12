@@ -1,14 +1,15 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-
-import '../../../../core/design/design.dart';
-
 import 'package:shamsi_date/shamsi_date.dart';
 
+import '../../../../core/design/design.dart';
+import '../../../../core/ui/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../media/data/media_upload_repository.dart';
+import '../../../media/utils/media_asset_url.dart';
 import '../../data/memorial_profiles_repository.dart';
 import '../../models/memorial_profile.dart';
 import '../../utils/jalali_date.dart';
-import '../../../../core/ui/app_snackbar.dart';
 
 class MemorialProfileFormScreen extends StatefulWidget {
   const MemorialProfileFormScreen({
@@ -28,6 +29,7 @@ class MemorialProfileFormScreen extends StatefulWidget {
 class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _repository = MemorialProfilesRepository();
+  final _mediaUploadRepository = MediaUploadRepository();
 
   late final TextEditingController _nameController;
   late final TextEditingController _memorialTextController;
@@ -44,11 +46,31 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
     'other': 'از نزدیکانم',
   };
 
+  static const int _maxPhotoSize = 20 * 1024 * 1024;
+
+  static const Set<String> _imageExtensions = {
+    'jpg',
+    'jpeg',
+    'png',
+    'webp',
+    'gif',
+    'avif',
+    'bmp',
+  };
+
   String? _relationship;
   String? _birthDate;
   String? _deathDate;
 
+  PlatformFile? _selectedPhoto;
+  int? _photoMediaAssetId;
+
+  bool _shouldRemovePhoto = false;
   bool _isSaving = false;
+  bool _isPickingPhoto = false;
+
+  double _uploadProgress = 0;
+  String? _uploadStatus;
 
   bool get _isEditing => widget.profile != null;
 
@@ -69,10 +91,9 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
     );
 
     _relationship = profile?.relationship;
-
     _birthDate = JalaliDate.normalizeStoredDate(profile?.birthDate);
-
     _deathDate = JalaliDate.normalizeStoredDate(profile?.deathDate);
+    _photoMediaAssetId = profile?.photoMediaAssetId;
   }
 
   @override
@@ -80,6 +101,7 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
     _nameController.dispose();
     _memorialTextController.dispose();
     _graveAddressController.dispose();
+    _mediaUploadRepository.close();
     super.dispose();
   }
 
@@ -88,14 +110,13 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
     String? initialValue,
   }) async {
     final now = Jalali.now();
-
     final initial = JalaliDate.parse(initialValue) ?? now;
 
     int selectedYear = initial.year;
     int selectedMonth = initial.month;
     int selectedDay = initial.day;
 
-    final firstYear = 1200;
+    const firstYear = 1200;
     final lastYear = now.year;
 
     if (selectedYear < firstYear || selectedYear > lastYear) {
@@ -303,9 +324,7 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
                 ),
                 actions: [
                   TextButton(
-                    onPressed: () {
-                      Navigator.of(dialogContext).pop();
-                    },
+                    onPressed: () => Navigator.of(dialogContext).pop(),
                     child: const Text('انصراف'),
                   ),
                   FilledButton(
@@ -337,9 +356,7 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
       initialValue: currentValue,
     );
 
-    if (selected == null || !mounted) {
-      return;
-    }
+    if (selected == null || !mounted) return;
 
     setState(() {
       if (isBirthDate) {
@@ -357,6 +374,66 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
       } else {
         _deathDate = null;
       }
+    });
+  }
+
+  Future<void> _pickPhoto() async {
+    if (_isSaving || _isPickingPhoto) return;
+
+    setState(() {
+      _isPickingPhoto = true;
+    });
+
+    try {
+      final result = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: _imageExtensions.toList(),
+        withData: true,
+        allowMultiple: false,
+      );
+
+      if (!mounted || result == null || result.files.isEmpty) return;
+
+      final file = result.files.first;
+      final extension = file.name.split('.').last.toLowerCase();
+
+      if (!_imageExtensions.contains(extension)) {
+        _showMessage('فرمت تصویر پشتیبانی نمی‌شود.');
+        return;
+      }
+
+      if (file.size <= 0 || file.size > _maxPhotoSize) {
+        _showMessage('حجم تصویر باید بیشتر از صفر و حداکثر ۲۰ مگابایت باشد.');
+        return;
+      }
+
+      if (file.bytes == null || file.bytes!.isEmpty) {
+        _showMessage('خواندن تصویر انتخاب‌شده امکان‌پذیر نیست.');
+        return;
+      }
+
+      setState(() {
+        _selectedPhoto = file;
+        _shouldRemovePhoto = false;
+      });
+    } catch (error) {
+      if (mounted) {
+        _showMessage('انتخاب تصویر ناموفق بود: $error');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isPickingPhoto = false);
+      }
+    }
+  }
+
+  void _removePhoto() {
+    if (_isSaving) return;
+
+    setState(() {
+      _selectedPhoto = null;
+      _photoMediaAssetId = null;
+      _shouldRemovePhoto = true;
     });
   }
 
@@ -393,9 +470,7 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
   Future<void> _save() async {
     FocusScope.of(context).unfocus();
 
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
+    if (!_formKey.currentState!.validate()) return;
 
     if (!_isEditing && _relationship == null) {
       _showMessage('نسبت خود با مرحوم را مشخص کنید.');
@@ -419,7 +494,11 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
       return;
     }
 
-    setState(() => _isSaving = true);
+    setState(() {
+      _isSaving = true;
+      _uploadProgress = 0;
+      _uploadStatus = null;
+    });
 
     try {
       final token = await widget.authRepository.readAccessToken();
@@ -432,6 +511,34 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
       final memorialText = _memorialTextController.text.trim();
       final graveAddress = _graveAddressController.text.trim();
 
+      int? photoId = _shouldRemovePhoto
+          ? null
+          : widget.profile?.photoMediaAssetId;
+
+      if (_selectedPhoto != null) {
+        setState(() {
+          _uploadStatus = 'در حال بارگذاری تصویر...';
+        });
+
+        photoId = await _mediaUploadRepository.uploadFile(
+          file: _selectedPhoto!,
+          token: token,
+          onProgress: (uploaded, total) {
+            if (!mounted) return;
+
+            setState(() {
+              _uploadProgress = total <= 0 ? 0 : uploaded / total;
+            });
+          },
+        );
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        _uploadStatus = 'در حال ذخیره اطلاعات پروفایل...';
+      });
+
       if (_isEditing) {
         await _repository.updateProfile(
           profileId: widget.profile!.id,
@@ -441,6 +548,7 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
           deathDate: _deathDate,
           memorialText: memorialText,
           graveAddress: graveAddress,
+          photoMediaAssetId: photoId,
         );
       } else {
         await _repository.createProfile(
@@ -451,6 +559,7 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
           deathDate: _deathDate,
           memorialText: memorialText,
           graveAddress: graveAddress,
+          photoMediaAssetId: photoId,
         );
       }
 
@@ -463,7 +572,10 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
       _showMessage('ذخیره اطلاعات انجام نشد: $error');
     } finally {
       if (mounted) {
-        setState(() => _isSaving = false);
+        setState(() {
+          _isSaving = false;
+          _uploadStatus = null;
+        });
       }
     }
   }
@@ -510,7 +622,6 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
     required VoidCallback onClear,
   }) {
     final colors = Theme.of(context).colorScheme;
-
     final hasValue = value != null && value.isNotEmpty;
 
     return Column(
@@ -569,6 +680,108 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
           description,
           style: Theme.of(context).textTheme.bodySmall
               ?.copyWith(color: colors.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
+
+  Widget _photoPlaceholder(ColorScheme colors) {
+    return ColoredBox(
+      color: colors.primaryContainer,
+      child: Icon(
+        Icons.favorite_rounded,
+        size: 46,
+        color: colors.onPrimaryContainer,
+      ),
+    );
+  }
+
+  Widget _buildPhotoPicker() {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    final selectedBytes = _selectedPhoto?.bytes;
+
+    final currentPhotoUrl = _selectedPhoto == null && !_shouldRemovePhoto
+        ? MediaAssetUrl.thumbnail(_photoMediaAssetId)
+        : null;
+
+    Widget photo;
+
+    if (selectedBytes != null) {
+      photo = Image.memory(
+        selectedBytes,
+        width: 112,
+        height: 112,
+        fit: BoxFit.cover,
+      );
+    } else if (currentPhotoUrl != null) {
+      photo = Image.network(
+        currentPhotoUrl,
+        width: 112,
+        height: 112,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => _photoPlaceholder(colors),
+      );
+    } else {
+      photo = _photoPlaceholder(colors);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSectionTitle(
+          context,
+          'تصویر عزیز آسمانی',
+          description: 'تصویر مناسب و محترمانه‌ای برای یادبود انتخاب کنید.',
+        ),
+        const SizedBox(height: AppSpacing.s4),
+        Center(
+          child: Column(
+            children: [
+              ClipRRect(
+                borderRadius: AppRadius.r5All,
+                child: SizedBox(width: 112, height: 112, child: photo),
+              ),
+              const SizedBox(height: AppSpacing.s4),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: AppSpacing.s3,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _isSaving || _isPickingPhoto ? null : _pickPhoto,
+                    icon: _isPickingPhoto
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.add_photo_alternate_outlined),
+                    label: Text(
+                      _isPickingPhoto ? 'در حال انتخاب...' : 'انتخاب تصویر',
+                    ),
+                  ),
+                  if (_selectedPhoto != null ||
+                      (_photoMediaAssetId != null && !_shouldRemovePhoto))
+                    TextButton.icon(
+                      onPressed: _isSaving ? null : _removePhoto,
+                      icon: const Icon(Icons.delete_outline_rounded),
+                      label: const Text('حذف تصویر'),
+                    ),
+                ],
+              ),
+              if (_selectedPhoto != null) ...[
+                const SizedBox(height: AppSpacing.s2),
+                Text(
+                  _selectedPhoto!.name,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ],
+          ),
         ),
       ],
     );
@@ -666,6 +879,8 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
                   ),
                 ],
                 const SizedBox(height: AppSpacing.s8),
+                _buildPhotoPicker(),
+                const SizedBox(height: AppSpacing.s8),
                 _buildSectionTitle(
                   context,
                   'تاریخ‌های مهم',
@@ -725,33 +940,16 @@ class _MemorialProfileFormScreenState extends State<MemorialProfileFormScreen> {
                   ),
                   validator: _validateGraveAddress,
                 ),
-                const SizedBox(height: AppSpacing.s4),
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.s5),
-                  decoration: BoxDecoration(
-                    color: colors.surfaceContainerLow,
-                    borderRadius: AppRadius.r4All,
+                if (_uploadStatus != null) ...[
+                  const SizedBox(height: AppSpacing.s4),
+                  Text(_uploadStatus!, style: theme.textTheme.bodySmall),
+                  const SizedBox(height: AppSpacing.s2),
+                  LinearProgressIndicator(
+                    value: _selectedPhoto == null
+                        ? null
+                        : _uploadProgress.clamp(0.0, 1.0),
                   ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.info_outline_rounded,
-                        color: colors.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: AppSpacing.s4),
-                      Expanded(
-                        child: Text(
-                          'امکان افزودن تصویر پس از اتصال زیرساخت بارگذاری رسانه فراهم می‌شود.',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                            height: 1.8,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                ],
                 const SizedBox(height: AppSpacing.s8),
                 SizedBox(
                   height: 52,

@@ -1,4 +1,3 @@
-
 import 'package:backend/src/core/database/database_pool.dart';
 import 'package:backend/src/core/database/sql_rules.dart';
 import 'package:postgres/postgres.dart';

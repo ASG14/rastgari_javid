@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../utils/media_asset_url.dart';
@@ -27,10 +26,7 @@ class UserAvatar extends StatelessWidget {
   final Color? backgroundColor;
   final Color? foregroundColor;
 
-  Widget _buildFallback(
-    BuildContext context, {
-    required bool showLoading,
-  }) {
+  Widget _buildFallback(BuildContext context, {required bool showLoading}) {
     final colors = Theme.of(context).colorScheme;
     final background = backgroundColor ?? colors.primaryContainer;
     final foreground = foregroundColor ?? colors.onPrimaryContainer;
@@ -42,10 +38,7 @@ class UserAvatar extends StatelessWidget {
           child: SizedBox(
             width: radius * 0.7,
             height: radius * 0.7,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: foreground,
-            ),
+            child: CircularProgressIndicator(strokeWidth: 2, color: foreground),
           ),
         ),
       );
@@ -57,11 +50,7 @@ class UserAvatar extends StatelessWidget {
       return ColoredBox(
         color: background,
         child: Center(
-          child: Icon(
-            fallbackIcon,
-            size: radius,
-            color: foreground,
-          ),
+          child: Icon(fallbackIcon, size: radius, color: foreground),
         ),
       );
     }
@@ -70,11 +59,7 @@ class UserAvatar extends StatelessWidget {
       return ColoredBox(
         color: background,
         child: Center(
-          child: Icon(
-            Icons.person_rounded,
-            size: radius,
-            color: foreground,
-          ),
+          child: Icon(Icons.person_rounded, size: radius, color: foreground),
         ),
       );
     }
@@ -119,16 +104,9 @@ class UserAvatar extends StatelessWidget {
 
     return Container(
       padding: EdgeInsets.all(border == null ? 0 : 1.5),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: border,
-      ),
+      decoration: BoxDecoration(shape: BoxShape.circle, border: border),
       child: ClipOval(
-        child: SizedBox(
-          width: diameter,
-          height: diameter,
-          child: avatar,
-        ),
+        child: SizedBox(width: diameter, height: diameter, child: avatar),
       ),
     );
   }

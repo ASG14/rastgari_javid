@@ -1,4 +1,3 @@
-
 class PostAuthor {
   const PostAuthor({
     required this.id,
@@ -31,9 +30,7 @@ class PostAuthor {
       id: id.toString(),
       displayName: displayName is String ? displayName : 'کاربر',
       username: username is String ? username : 'unknown',
-      avatarMediaAssetId: _readAssetId(
-        json['avatar_media_asset_id'],
-      ),
+      avatarMediaAssetId: _readAssetId(json['avatar_media_asset_id']),
       isVerified: json['is_verified'] == true,
     );
   }

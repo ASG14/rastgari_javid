@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/design/design.dart';
-
+import '../../../media/utils/media_asset_url.dart';
 import '../../models/memorial_profile.dart';
 
 class MemorialProfileCard extends StatelessWidget {
@@ -61,6 +61,35 @@ class MemorialProfileCard extends StatelessWidget {
     return '$creatorText، $viewerText';
   }
 
+  Widget _buildPhotoFallback(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return ColoredBox(
+      color: colors.primaryContainer,
+      child: Icon(
+        Icons.favorite_rounded,
+        color: colors.onPrimaryContainer,
+        size: 30,
+      ),
+    );
+  }
+
+  Widget _buildProfilePhoto(BuildContext context) {
+    final imageUrl = MediaAssetUrl.thumbnail(profile.photoMediaAssetId);
+
+    if (imageUrl == null) {
+      return _buildPhotoFallback(context);
+    }
+
+    return Image.network(
+      imageUrl,
+      width: 62,
+      height: 62,
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => _buildPhotoFallback(context),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -80,17 +109,12 @@ class MemorialProfileCard extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpacing.s5),
           child: Row(
             children: [
-              Container(
-                width: 62,
-                height: 62,
-                decoration: BoxDecoration(
-                  color: colors.primaryContainer,
-                  borderRadius: AppRadius.r4All,
-                ),
-                child: Icon(
-                  Icons.favorite_rounded,
-                  color: colors.onPrimaryContainer,
-                  size: 30,
+              ClipRRect(
+                borderRadius: AppRadius.r4All,
+                child: SizedBox(
+                  width: 62,
+                  height: 62,
+                  child: _buildProfilePhoto(context),
                 ),
               ),
               const SizedBox(width: AppSpacing.s4),
