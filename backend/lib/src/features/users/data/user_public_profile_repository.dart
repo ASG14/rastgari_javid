@@ -18,7 +18,7 @@ class UserPublicProfileRepository {
           u.username,
           u.display_name,
           u.bio,
-          u.avatar_storage_key,
+          u.avatar_media_asset_id,
           u.is_private,
           u.created_at,
 
@@ -148,11 +148,12 @@ class UserPublicProfileRepository {
         'username': data['username'],
         'display_name': data['display_name'],
         'bio': data['bio'],
-        'avatar_storage_key': data['avatar_storage_key'],
+        'avatar_media_asset_id': _toNullableInt(
+          data['avatar_media_asset_id'],
+        ),
         'is_private': isPrivate,
         'created_at': data['created_at']?.toString(),
 
-        // Structured statistics for the shared profile stats widget.
         'stats': stats,
 
         // Legacy fields retained for compatibility.
@@ -177,5 +178,14 @@ class UserPublicProfileRepository {
     if (value is num) return value.toInt();
 
     return int.parse(value.toString());
+  }
+
+  int? _toNullableInt(dynamic value) {
+    if (value == null) return null;
+    if (value is int) return value;
+    if (value is BigInt) return value.toInt();
+    if (value is num) return value.toInt();
+
+    return int.tryParse(value.toString());
   }
 }

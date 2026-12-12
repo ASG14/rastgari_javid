@@ -14,7 +14,10 @@ class AuthRepository {
           email,
           password_hash,
           status,
-          is_private
+          is_private,
+          avatar_media_asset_id,
+          bio,
+          created_at
         FROM public.users
         WHERE lower(username) = lower(@username)
           AND deleted_at IS NULL
@@ -89,7 +92,7 @@ class AuthRepository {
           display_name,
           email,
           bio,
-          avatar_storage_key,
+          avatar_media_asset_id,
           is_private,
           created_at
       '''),
@@ -127,7 +130,7 @@ class AuthRepository {
           display_name,
           email,
           bio,
-          avatar_storage_key,
+          avatar_media_asset_id,
           is_private,
           created_at,
           status

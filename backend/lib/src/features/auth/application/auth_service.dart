@@ -147,11 +147,22 @@ class AuthService {
       'display_name': user['display_name'],
       'email': user['email'],
       'bio': user['bio'],
-      'avatar_storage_key': user['avatar_storage_key'],
+      'avatar_media_asset_id': _toNullableInt(
+        user['avatar_media_asset_id'],
+      ),
       'is_private': user['is_private'] ?? false,
       if (user['created_at'] != null)
         'created_at': user['created_at'].toString(),
     };
+  }
+
+  int? _toNullableInt(dynamic value) {
+    if (value == null) return null;
+    if (value is int) return value;
+    if (value is BigInt) return value.toInt();
+    if (value is num) return value.toInt();
+
+    return int.tryParse(value.toString());
   }
 
   /// Verifies an access token and returns the current user's public data.

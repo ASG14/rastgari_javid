@@ -2,16 +2,12 @@ import 'package:backend/src/features/users/data/user_repository.dart';
 
 /// Represents a profile-related validation error.
 class UserException implements Exception {
-  /// Creates a profile validation exception.
   const UserException(
     this.message, {
     this.statusCode = 400,
   });
 
-  /// User-facing error message.
   final String message;
-
-  /// HTTP status code associated with the error.
   final int statusCode;
 
   @override
@@ -20,14 +16,15 @@ class UserException implements Exception {
 
 /// Handles user profile operations and validation.
 class UserService {
-  /// Creates a user service with the provided repository.
   UserService(this._repository);
 
   final UserRepository _repository;
 
   /// Updates the authenticated user's profile.
   ///
-  /// Omitted fields remain unchanged. Sending `bio: null` clears the bio.
+  /// Omitted fields remain unchanged.
+  /// Sending bio: null clears the bio.
+  /// Setting updateAvatar to true with a null asset ID clears the avatar.
   Future<Map<String, dynamic>> updateProfile({
     required int userId,
     String? username,
@@ -36,6 +33,8 @@ class UserService {
     String? bio,
     bool updateIsPrivate = false,
     bool? isPrivate,
+    bool updateAvatar = false,
+    int? avatarMediaAssetId,
   }) async {
     if (userId < 1) {
       throw const UserException(
@@ -48,6 +47,27 @@ class UserService {
       throw const UserException(
         'وضعیت حریم خصوصی حساب معتبر نیست.',
       );
+    }
+
+    if (updateAvatar && avatarMediaAssetId != null) {
+      if (avatarMediaAssetId < 1) {
+        throw const UserException(
+          'شناسه تصویر پروفایل معتبر نیست.',
+        );
+      }
+
+      final isValidAvatar = await _repository.isOwnedReadyImage(
+        userId: userId,
+        mediaAssetId: avatarMediaAssetId,
+      );
+
+      if (!isValidAvatar) {
+        throw const UserException(
+          'تصویر انتخاب‌شده معتبر نیست، متعلق به حساب شما نیست '
+          'یا هنوز پردازش آن کامل نشده است.',
+          statusCode: 422,
+        );
+      }
     }
 
     final normalizedUsername = username?.trim();
@@ -104,6 +124,8 @@ class UserService {
       bio: normalizedBio,
       updateIsPrivate: updateIsPrivate,
       isPrivate: isPrivate,
+      updateAvatar: updateAvatar,
+      avatarMediaAssetId: avatarMediaAssetId,
     );
 
     if (updatedProfile == null) {

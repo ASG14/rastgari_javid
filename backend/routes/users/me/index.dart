@@ -96,10 +96,15 @@ Future<Response> onRequest(RequestContext context) async {
 
     final username = decoded['username'];
     final displayName = decoded['display_name'];
+
     final updateBio = decoded.containsKey('bio');
     final bio = decoded['bio'];
+
     final updateIsPrivate = decoded.containsKey('is_private');
     final isPrivate = decoded['is_private'];
+
+    final updateAvatar = decoded.containsKey('avatar_media_asset_id');
+    final avatarMediaAssetId = decoded['avatar_media_asset_id'];
 
     if (username != null && username is! String) {
       return Response.json(
@@ -129,10 +134,20 @@ Future<Response> onRequest(RequestContext context) async {
       );
     }
 
+    if (updateAvatar &&
+        avatarMediaAssetId != null &&
+        avatarMediaAssetId is! int) {
+      return Response.json(
+        statusCode: 400,
+        body: {'error': 'شناسه تصویر پروفایل باید عدد صحیح یا null باشد.'},
+      );
+    }
+
     if (username == null &&
         displayName == null &&
         !updateBio &&
-        !updateIsPrivate) {
+        !updateIsPrivate &&
+        !updateAvatar) {
       return Response.json(
         statusCode: 400,
         body: {
@@ -149,6 +164,8 @@ Future<Response> onRequest(RequestContext context) async {
       bio: bio as String?,
       updateIsPrivate: updateIsPrivate,
       isPrivate: isPrivate as bool?,
+      updateAvatar: updateAvatar,
+      avatarMediaAssetId: avatarMediaAssetId as int?,
     );
 
     return Response.json(

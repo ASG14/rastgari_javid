@@ -27,6 +27,34 @@ class UserRepository {
     return result.first[0] == true;
   }
 
+  /// Checks whether the asset can be used as the user's avatar.
+  ///
+  /// Only an active, ready image uploaded by the same user is accepted.
+  Future<bool> isOwnedReadyImage({
+    required int userId,
+    required int mediaAssetId,
+  }) async {
+    final result = await database.execute(
+      Sql.named('''
+        SELECT EXISTS (
+          SELECT 1
+          FROM public.media_assets
+          WHERE id = @mediaAssetId
+            AND uploaded_by_user_id = @userId
+            AND media_type = 'image'
+            AND processing_status = 'ready'
+            AND deleted_at IS NULL
+        )
+      '''),
+      parameters: {
+        'userId': userId,
+        'mediaAssetId': mediaAssetId,
+      },
+    );
+
+    return result.first[0] == true;
+  }
+
   /// Retrieves the current profile for an active user.
   Future<Map<String, dynamic>?> getProfile(int userId) async {
     final result = await database.execute(
@@ -37,7 +65,7 @@ class UserRepository {
           display_name,
           email,
           bio,
-          avatar_storage_key,
+          avatar_media_asset_id,
           is_private,
           created_at
         FROM public.users
@@ -57,14 +85,17 @@ class UserRepository {
   /// Updates editable profile fields and returns the updated profile.
   ///
   /// Only fields explicitly marked for update are changed.
+  /// Sending avatarMediaAssetId: null clears the current avatar.
   Future<Map<String, dynamic>?> updateProfile({
     required int userId,
     required String username,
     required String displayName,
     required bool updateBio,
     required bool updateIsPrivate,
+    required bool updateAvatar,
     String? bio,
     bool? isPrivate,
+    int? avatarMediaAssetId,
   }) async {
     final result = await database.execute(
       Sql.named('''
@@ -80,6 +111,11 @@ class UserRepository {
             WHEN @updateIsPrivate THEN @isPrivate
             ELSE is_private
           END,
+          avatar_media_asset_id = CASE
+            WHEN @updateAvatar
+              THEN CAST(@avatarMediaAssetId AS BIGINT)
+            ELSE avatar_media_asset_id
+          END,
           updated_at = CURRENT_TIMESTAMP
         WHERE id = @userId
           AND deleted_at IS NULL
@@ -90,7 +126,7 @@ class UserRepository {
           display_name,
           email,
           bio,
-          avatar_storage_key,
+          avatar_media_asset_id,
           is_private,
           created_at
       '''),
@@ -102,6 +138,8 @@ class UserRepository {
         'bio': bio,
         'updateIsPrivate': updateIsPrivate,
         'isPrivate': isPrivate,
+        'updateAvatar': updateAvatar,
+        'avatarMediaAssetId': avatarMediaAssetId,
       },
     );
 

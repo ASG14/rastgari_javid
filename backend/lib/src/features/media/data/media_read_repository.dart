@@ -44,6 +44,26 @@ class MediaReadRepository {
 
             OR EXISTS (
               SELECT 1
+              FROM public.users AS avatar_users
+              WHERE avatar_users.avatar_media_asset_id = assets.id
+                AND avatar_users.status = 'active'
+                AND avatar_users.deleted_at IS NULL
+                AND NOT EXISTS (
+                  SELECT 1
+                  FROM public.user_blocks AS blocks
+                  WHERE (
+                    blocks.blocker_user_id = @currentUserId
+                    AND blocks.blocked_user_id = avatar_users.id
+                  )
+                  OR (
+                    blocks.blocker_user_id = avatar_users.id
+                    AND blocks.blocked_user_id = @currentUserId
+                  )
+                )
+            )
+
+            OR EXISTS (
+              SELECT 1
               FROM public.post_media AS post_media
               JOIN public.posts AS posts
                 ON posts.id = post_media.post_id
