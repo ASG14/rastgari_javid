@@ -1,7 +1,8 @@
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/design/design.dart';
-
+import '../../../media/presentation/widgets/user_avatar.dart';
 import '../../models/notification_item.dart';
 
 class NotificationCard extends StatelessWidget {
@@ -51,14 +52,11 @@ class NotificationCard extends StatelessWidget {
         horizontal: AppSpacing.s5,
         vertical: AppSpacing.s3,
       ),
-      leading: CircleAvatar(
-        backgroundColor: notification.isRead
-            ? colors.surfaceContainerHighest
-            : colors.primaryContainer,
-        child: Icon(
-          notification.icon,
-          color: notification.isRead ? colors.onSurfaceVariant : colors.primary,
-        ),
+      leading: UserAvatar(
+        mediaAssetId: notification.actorAvatarMediaAssetId,
+        displayName: notification.actorName,
+        radius: 24,
+        fallbackIcon: notification.icon,
       ),
       title: _buildTitle(theme, colors),
       subtitle: Column(

@@ -1,13 +1,10 @@
+
 import 'package:flutter/material.dart';
 
 // ---------------------------------------------------------------------------
 // مقصد کلیک
 // ---------------------------------------------------------------------------
 
-/// مقصدی که کلیک روی یک اعلان به آن می‌رسد.
-///
-/// مدل فقط «کجا» را مشخص می‌کند؛ «چگونه رفتن» (push، تب، هدایت به صفحه‌ی
-/// دیدگاه و ...) بر عهده‌ی لایه‌ی نمایش است.
 sealed class NotificationTarget {
   const NotificationTarget();
 }
@@ -29,12 +26,10 @@ final class CommentTarget extends NotificationTarget {
 // قابلیت‌های مشترک بین نوع‌های اعلان
 // ---------------------------------------------------------------------------
 
-/// اعلان‌هایی که به یک پست مرتبط‌اند.
 abstract interface class PostRelated {
   int? get postId;
 }
 
-/// اعلان‌هایی که به یک دیدگاه یا پاسخ مرتبط‌اند.
 abstract interface class CommentRelated implements PostRelated {
   int? get commentId;
 }
@@ -52,6 +47,7 @@ final class NotificationCore {
     this.actorId,
     this.actorUsername,
     this.actorDisplayName,
+    this.actorAvatarMediaAssetId,
     this.contentPreview,
   });
 
@@ -62,6 +58,7 @@ final class NotificationCore {
   final int? actorId;
   final String? actorUsername;
   final String? actorDisplayName;
+  final int? actorAvatarMediaAssetId;
   final String? contentPreview;
 
   String get actorName {
@@ -89,6 +86,7 @@ final class NotificationCore {
       actorId: actorId,
       actorUsername: actorUsername,
       actorDisplayName: actorDisplayName,
+      actorAvatarMediaAssetId: actorAvatarMediaAssetId,
       contentPreview: contentPreview,
     );
   }
@@ -98,25 +96,17 @@ final class NotificationCore {
 // کلاس پایه‌ی sealed
 // ---------------------------------------------------------------------------
 
-/// پایه‌ی همه‌ی اعلان‌ها.
-///
-/// چون کلاس sealed است، هر `switch` روی آن باید همه‌ی نوع‌ها را پوشش دهد.
-/// با اضافه‌شدن نوع جدید، کامپایلر محل‌هایی که باید به‌روز شوند را نشان می‌دهد.
 sealed class NotificationItem {
   const NotificationItem(this.core);
 
   final NotificationCore core;
 
-  /// متن توضیحی اعلان بعد از نام ارسال‌کننده.
   String get messageBody;
 
-  /// آیکن نمایش‌داده‌شده برای این نوع اعلان.
   IconData get icon;
 
-  /// مقصد کلیک روی اعلان. null یعنی این اعلان قابل کلیک نیست.
   NotificationTarget? get target => null;
 
-  /// ساخت نسخه‌ی جدید از همین نوع با هسته‌ی جدید؛ برای علامت‌گذاری به‌عنوان خوانده‌شده.
   NotificationItem withCore(NotificationCore core);
 
   NotificationItem markAsRead(DateTime at) => withCore(core.markAsRead(at));
@@ -126,6 +116,7 @@ sealed class NotificationItem {
   bool get isRead => core.isRead;
   int? get actorId => core.actorId;
   String get actorName => core.actorName;
+  int? get actorAvatarMediaAssetId => core.actorAvatarMediaAssetId;
   String? get contentPreview => core.contentPreview;
 
   String get message => '$actorName$messageBody';
@@ -170,6 +161,9 @@ sealed class NotificationItem {
       ),
       actorDisplayName: _nullableString(
         actor['display_name'] ?? json['actor_display_name'],
+      ),
+      actorAvatarMediaAssetId: _intValue(
+        actor['avatar_media_asset_id'] ?? json['actor_avatar_media_asset_id'],
       ),
       contentPreview: _nullableString(json['content_preview']),
     );

@@ -1,7 +1,8 @@
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/design/design.dart';
-
+import '../../../media/presentation/widgets/user_avatar.dart';
 import '../../models/comment.dart';
 
 class CommentCard extends StatelessWidget {
@@ -56,16 +57,10 @@ class CommentCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CircleAvatar(
+              UserAvatar(
+                mediaAssetId: author.avatarMediaAssetId,
+                displayName: author.displayName,
                 radius: 20,
-                backgroundColor: colors.primaryContainer,
-                child: Text(
-                  author.displayName.isNotEmpty ? author.displayName[0] : '؟',
-                  style: AppTypography.t8.copyWith(
-                    color: colors.onPrimaryContainer,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
               ),
               const SizedBox(width: AppSpacing.s4),
               Expanded(
