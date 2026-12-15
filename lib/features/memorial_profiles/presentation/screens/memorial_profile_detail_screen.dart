@@ -8,6 +8,7 @@ import '../../../media/utils/media_asset_url.dart';
 import '../../data/memorial_profiles_repository.dart';
 import '../../models/memorial_profile.dart';
 import '../../utils/jalali_date.dart';
+import 'memorial_profile_form_screen.dart';
 
 class MemorialProfileDetailScreen extends StatefulWidget {
   const MemorialProfileDetailScreen({
@@ -34,10 +35,12 @@ class _MemorialProfileDetailScreenState
 
   bool _isLoading = true;
   bool _isUpdatingMembership = false;
+  bool _isDeleting = false;
 
   String? _error;
 
-  bool get _isCreator => _profile?.createdByUserId == widget.currentUserId;
+  // مالکیت از پاسخ معتبر Backend خوانده می‌شود.
+  bool get _isCreator => _profile?.isCreator == true;
 
   bool get _isFollowing => _profile?.isFollowing == true;
 
@@ -86,8 +89,88 @@ class _MemorialProfileDetailScreenState
     }
   }
 
+  Future<void> _editProfile() async {
+    final profile = _profile;
+
+    if (profile == null || !_isCreator || _isDeleting) return;
+
+    final result = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => MemorialProfileFormScreen(
+          authRepository: widget.authRepository,
+          profile: profile,
+        ),
+      ),
+    );
+
+    if (!mounted || result != true) return;
+
+    await _loadProfile();
+
+    if (mounted && _error == null) {
+      _showMessage('اطلاعات پروفایل با موفقیت به‌روزرسانی شد.');
+    }
+  }
+
+  Future<void> _deleteProfile() async {
+    if (!_isCreator || _isDeleting || _profile == null) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('حذف پروفایل عزیز آسمانی'),
+        content: const Text(
+          'آیا مطمئن هستید که می‌خواهید این پروفایل را حذف کنید؟ '
+          'با این کار اطلاعات پروفایل از دسترس خارج خواهد شد و این عملیات قابل بازگشت نیست.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('انصراف'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('حذف پروفایل'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() {
+      _isDeleting = true;
+    });
+
+    try {
+      final token = await _readToken();
+
+      await _repository.deleteProfile(
+        profileId: widget.profileId,
+        token: token,
+      );
+
+      if (!mounted) return;
+
+      // نتیجه true به صفحه قبلی اعلام می‌کند که پروفایل حذف شده است.
+      Navigator.of(context).pop(true);
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _isDeleting = false;
+      });
+
+      _showMessage('حذف پروفایل انجام نشد: $error');
+    }
+  }
+
   Future<void> _handleMembershipAction() async {
-    if (_isUpdatingMembership || _isCreator) return;
+    if (_isUpdatingMembership || _isCreator || _isDeleting) return;
 
     if (_isFollowing) {
       await _unfollow();
@@ -431,6 +514,42 @@ class _MemorialProfileDetailScreenState
                 profile.memorialText!,
                 style: theme.textTheme.bodyMedium?.copyWith(height: 2),
               ),
+            ),
+          ],
+          if (_isCreator) ...[
+            const SizedBox(height: AppSpacing.s7),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _isDeleting ? null : _editProfile,
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('ویرایش اطلاعات'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(50),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s3),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: _isDeleting ? null : _deleteProfile,
+                    icon: _isDeleting
+                        ? const SizedBox(
+                            width: AppSpacing.s5,
+                            height: AppSpacing.s5,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.delete_outline_rounded),
+                    label: Text(_isDeleting ? 'در حال حذف...' : 'حذف پروفایل'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: colors.error,
+                      foregroundColor: colors.onError,
+                      minimumSize: const Size.fromHeight(50),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
           if (!_isCreator) ...[
